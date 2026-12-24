@@ -7,41 +7,41 @@ import { useProgressStore } from '../../store/progressStore'
 const concepts = [
   {
     id: 'concurrency',
-    title: 'Concurrency',
-    badge: 'Concept',
+    title: 'Concorrência',
+    badge: 'Conceito',
     badgeVariant: 'cyan',
-    description: 'Multiple tasks making progress in overlapping time periods. Not necessarily simultaneous.',
+    description: 'Várias tarefas avançando em períodos que se sobrepõem, mesmo que só uma execute a cada instante.',
     icon: '🔄',
     examples: [
-      'Handling multiple HTTP requests',
-      'Managing UI events while processing data',
-      'I/O operations with async/await'
+      'Atender várias requisições HTTP',
+      'Responder a cliques enquanto processa dados',
+      'Fazer I/O com async/await'
     ]
   },
   {
     id: 'parallelism',
-    title: 'Parallelism',
-    badge: 'Execution',
+    title: 'Paralelismo',
+    badge: 'Execução',
     badgeVariant: 'green',
-    description: 'Multiple tasks executing simultaneously on different CPU cores. True simultaneous execution.',
+    description: 'Várias tarefas executando no mesmo instante, cada uma em um núcleo de CPU.',
     icon: '⚡',
     examples: [
-      'Multi-core video encoding',
-      'Parallel matrix multiplication',
-      'Distributed data processing'
+      'Codificar vídeo em vários núcleos',
+      'Multiplicar matrizes grandes',
+      'Processar dados em várias máquinas'
     ]
   },
   {
     id: 'threading',
-    title: 'Threading',
-    badge: 'Implementation',
+    title: 'Threads',
+    badge: 'Implementação',
     badgeVariant: 'coral',
-    description: 'A mechanism to achieve concurrency. Threads share memory space and can run concurrently or in parallel.',
+    description: 'Uma forma de obter concorrência. As threads de um processo compartilham memória e podem se revezar ou executar em paralelo.',
     icon: '🧵',
     examples: [
-      'Background workers in web servers',
-      'Concurrent database connections',
-      'Multi-threaded game engines'
+      'Tarefas em segundo plano em servidores web',
+      'Várias conexões com o banco de dados',
+      'Motores de jogos'
     ]
   }
 ]
@@ -115,7 +115,7 @@ export default function ConceptCards() {
             {/* Examples */}
             <div className="flex-1">
               <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
-                Examples
+                Exemplos
               </h4>
               <ul className="space-y-2">
                 {concept.examples.map((example, i) => (

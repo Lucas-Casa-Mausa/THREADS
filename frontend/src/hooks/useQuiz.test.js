@@ -1,96 +1,138 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { quizAPI, progressAPI } from '../lib/api'
+import { progressAPI } from '../lib/api'
 import { useProgressStore } from '../store/progressStore'
 import { useUserStore } from '../store/userStore'
+import { correctOf, feedbackFor, mockQuizApi } from '../test/quizApi'
 import { useQuiz } from './useQuiz'
 
 const quiz = () => useQuiz.getState()
-const correctOf = (index) => quiz().questions[index].correct
+const current = () => quiz().questions[quiz().currentQuestion].id
 
 // Select and submit an option for the question on screen.
-const answer = (optionId) => {
-  const { questions, currentQuestion } = quiz()
-  quiz().selectAnswer(questions[currentQuestion].id, optionId)
-  quiz().submitAnswer()
+const answer = (optionId = correctOf(current())) => {
+  quiz().selectAnswer(current(), optionId)
+  return quiz().submitAnswer()
 }
 
 describe('useQuiz', () => {
-  let submit
+  let api
 
-  beforeEach(() => {
+  beforeEach(async () => {
     localStorage.clear()
     useUserStore.setState({ user: null, token: null, isAuthenticated: false })
     useProgressStore.setState({ completedSections: [] })
-    quiz().reset()
-    submit = vi.spyOn(quizAPI, 'submitAnswer').mockResolvedValue({})
+    useQuiz.setState(useQuiz.getInitialState())
+    api = mockQuizApi()
     vi.spyOn(progressAPI, 'updateProgress').mockResolvedValue({})
+    await quiz().load()
   })
 
   afterEach(() => {
     vi.restoreAllMocks()
   })
 
-  it('counts each question at most once', () => {
-    answer(correctOf(0))
+  it('loads the questions from the API', () => {
+    expect(quiz().status).toBe('ready')
+    expect(quiz().questions.map((q) => q.id)).toEqual(['q1', 'q2', 'q3'])
+  })
+
+  it.each([
+    ['the request fails', () => Promise.reject(new Error('offline'))],
+    ['there are no questions', async () => ({ data: [] })],
+  ])('reports an error when %s, and can load again', async (_, response) => {
+    useQuiz.setState(useQuiz.getInitialState())
+    api.getQuestions.mockImplementationOnce(response)
+    await quiz().load()
+    expect(quiz().status).toBe('error')
+
+    await quiz().load()
+    expect(quiz().status).toBe('ready')
+  })
+
+  it('uses the feedback of the API, also for guests', async () => {
+    await answer('a')
+    expect(quiz().getCurrentFeedback()).toEqual(feedbackFor({ question_id: 'q1', selected: 'a' }).data)
+  })
+
+  it('counts each question at most once', async () => {
+    await answer()
     quiz().nextQuestion()
-    answer(correctOf(1))
+    await answer()
     quiz().previousQuestion()
-    quiz().submitAnswer()
-    quiz().submitAnswer()
+    await quiz().submitAnswer()
 
     expect(quiz().getScore()).toBe(2)
+    expect(api.submitAnswer).toHaveBeenCalledTimes(2)
   })
 
-  it('does not count an answer that was only selected', () => {
-    quiz().selectAnswer(quiz().questions[0].id, correctOf(0))
-
-    expect(quiz().getScore()).toBe(0)
+  it('sends an answer once even if submit is clicked twice', async () => {
+    quiz().selectAnswer('q1', 'b')
+    await Promise.all([quiz().submitAnswer(), quiz().submitAnswer()])
+    expect(api.submitAnswer).toHaveBeenCalledTimes(1)
   })
 
-  it('does not let a submitted answer be changed', () => {
-    answer('a')
-    answer(correctOf(0))
-
-    expect(quiz().answers[quiz().questions[0].id]).toBe('a')
-    expect(quiz().getScore()).toBe(0)
+  it('does not let the answer change while it is being checked', async () => {
+    quiz().selectAnswer('q1', 'a')
+    const pending = quiz().submitAnswer()
+    quiz().selectAnswer('q1', 'b')
+    await pending
+    expect(quiz().answers.q1).toBe('a')
   })
 
-  it('shows a submitted question as answered when going back', () => {
-    answer(correctOf(0))
-    quiz().nextQuestion()
+  it('does not let a submitted answer be changed', async () => {
+    await answer('a')
+    quiz().selectAnswer('q1', 'b')
+    expect(quiz().answers.q1).toBe('a')
+  })
+
+  it('keeps the answer and lets the user retry when the check fails', async () => {
+    api.submitAnswer.mockRejectedValueOnce(new Error('offline'))
+    await answer()
+    expect(quiz().submitFailed).toBe(true)
     expect(quiz().isSubmitted()).toBe(false)
 
-    answer(correctOf(1))
-    quiz().previousQuestion()
-    expect(quiz().isSubmitted()).toBe(true)
-    expect(quiz().getCurrentFeedback().isCorrect).toBe(true)
-
-    quiz().nextQuestion()
-    expect(quiz().currentQuestion).toBe(1)
-    expect(quiz().isSubmitted()).toBe(true)
+    await quiz().submitAnswer()
+    expect(quiz().submitFailed).toBe(false)
+    expect(quiz().getScore()).toBe(1)
   })
 
-  it('sends each question once per attempt', () => {
-    useUserStore.getState().login({ id: 'ana' }, 't1')
-    answer(correctOf(0))
-    quiz().submitAnswer()
-    expect(submit).toHaveBeenCalledTimes(1)
+  it('checks the answer as a guest when the session has expired', async () => {
+    api.submitAnswer.mockRejectedValueOnce({ response: { status: 401 } })
+    await answer()
+    expect(api.submitAnswer).toHaveBeenCalledTimes(2)
+    expect(quiz().getScore()).toBe(1)
+  })
 
+  it('ignores a check that ends after the quiz was restarted', async () => {
+    const pending = answer()
     quiz().reset()
-    answer('a')
-    expect(submit).toHaveBeenCalledTimes(2)
-    expect(submit).toHaveBeenLastCalledWith({ question_id: 'q1', selected: 'a' })
+    await pending
+    expect(quiz().getScore()).toBe(0)
+    expect(quiz().isSubmitted()).toBe(false)
   })
 
-  it('marks the quiz section complete only at the end', () => {
-    answer('a')
-    quiz().nextQuestion()
-    answer('a')
-    quiz().nextQuestion()
-    answer('a')
-    expect(useProgressStore.getState().completedSections).toEqual([])
+  it('keeps the questions when the quiz is restarted', async () => {
+    await answer()
+    quiz().reset()
+    expect(quiz().questions).toHaveLength(3)
+    expect(quiz().answers).toEqual({})
+  })
 
+  it('lists each lesson to review once', async () => {
+    await answer()
     quiz().nextQuestion()
+    await answer('a')
+    quiz().nextQuestion()
+    await answer('b')
+    expect(quiz().getSectionsToReview()).toEqual(['race'])
+  })
+
+  it('marks the quiz section complete only at the end', async () => {
+    for (let i = 0; i < 3; i++) {
+      expect(useProgressStore.getState().completedSections).toEqual([])
+      await answer('d')
+      quiz().nextQuestion()
+    }
     expect(quiz().isComplete).toBe(true)
     expect(useProgressStore.getState().completedSections).toEqual(['quiz'])
   })

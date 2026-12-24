@@ -25,13 +25,13 @@ describe('VisualTimeline', () => {
   })
 
   const runToEnd = async () => {
-    await view.click('Run')
+    await view.click('Executar')
     await advance(0)
     await advance(60000)
   }
 
   it('records progress only when a simulation reaches the end', async () => {
-    await view.click('Run')
+    await view.click('Executar')
     await advance(0)
     await advance(1000)
     expect(completed()).toEqual([])
@@ -40,17 +40,17 @@ describe('VisualTimeline', () => {
   })
 
   it('keeps the total of each mode already run, to compare them', async () => {
-    await view.click('CPU-bound')
+    await view.click('Cálculo')
     await runToEnd()
-    await view.click('Concurrent')
+    await view.click('Concorrente')
     await runToEnd()
     expect(view.text().match(/330 ms · /g)).toHaveLength(2)
-    expect(view.text()).toContain('not run yet')
+    expect(view.text()).toContain('ainda não executado')
   })
 
   it('explains the result only after the run', async () => {
-    const insight = 'waits overlap'
-    await view.click('Concurrent')
+    const insight = 'esperas se sobrepõem'
+    await view.click('Concorrente')
     expect(view.text()).not.toContain(insight)
     await runToEnd()
     expect(view.text()).toContain(insight)
@@ -66,17 +66,17 @@ describe('VisualTimeline', () => {
 
   it('describes each lane in text for screen readers after the run', async () => {
     await runToEnd()
-    const lane = view.container.querySelector('[role=img][aria-label^="Task A"]')
+    const lane = view.container.querySelector('[role=img][aria-label^="Tarefa A"]')
     expect(lane.getAttribute('aria-label')).toBe(
-      'Task A: running 0 to 20 ms, blocked on I/O 20 to 100 ms, running 100 to 120 ms'
+      'Tarefa A: executando de 0 a 20 ms, bloqueada em I/O de 20 a 100 ms, executando de 100 a 120 ms'
     )
   })
 
   it('does not say a task waits for the core, which is idle during the I/O of another', async () => {
     await runToEnd()
-    const lane = view.container.querySelector('[role=img][aria-label^="Task B"]')
-    expect(lane.getAttribute('aria-label')).toContain('waiting its turn 0 to 120 ms')
-    expect(view.text()).toContain('Waiting its turn')
-    expect(view.text()).not.toContain('Waiting for the core')
+    const lane = view.container.querySelector('[role=img][aria-label^="Tarefa B"]')
+    expect(lane.getAttribute('aria-label')).toContain('esperando a vez de 0 a 120 ms')
+    expect(view.text()).toContain('Esperando a vez')
+    expect(view.text()).not.toContain('Esperando o núcleo')
   })
 })

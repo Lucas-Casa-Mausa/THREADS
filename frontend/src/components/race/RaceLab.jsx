@@ -13,16 +13,16 @@ const LINES = {
   read: 'value = counter',
   add: 'value = value + 1',
   write: 'counter = value',
-  release: '# leave the block',
+  release: '# sai do bloco',
 }
 
 const LOG_TEXT = {
-  acquire: 'takes the lock',
-  read: 'reads',
-  add: 'adds 1',
-  write: 'writes',
-  release: 'frees the lock',
-  blocked: 'is blocked',
+  acquire: 'pega o lock',
+  read: 'lê',
+  add: 'soma 1',
+  write: 'grava',
+  release: 'libera o lock',
+  blocked: 'fica bloqueada',
 }
 
 const program = (locked) => `import threading
@@ -35,12 +35,12 @@ def add():
     for _ in range(1000):
 ${locked
     ? `        with lock:
-            value = counter      # read
-            time.sleep(0)        # others may run, but not enter
-            counter = value + 1  # write`
-    : `        value = counter      # read
-        time.sleep(0)        # let the other thread run
-        counter = value + 1  # write`}
+            value = counter      # lê
+            time.sleep(0)        # as outras rodam, mas não entram
+            counter = value + 1  # grava`
+    : `        value = counter      # lê
+        time.sleep(0)        # deixa a outra thread rodar
+        counter = value + 1  # grava`}
 
 threads = [threading.Thread(target=add) for _ in range(2)]
 for t in threads:
@@ -48,19 +48,19 @@ for t in threads:
 for t in threads:
     t.join()
 
-print(f"Expected 2000, got {counter}")`
+print(f"Esperado: 2000, obtido: {counter}")`
 
 function outcome({ locked, counter }) {
   if (counter !== EXPECTED) {
     return {
       good: false,
-      title: 'Lost update',
-      text: `Two increments, but the counter says ${counter}. Both threads read the same value, so the second write erased the first. No error, no warning, just a wrong number.`,
+      title: 'Incremento perdido',
+      text: `Foram dois incrementos, mas o contador marca ${counter}. As duas threads leram o mesmo valor, então a segunda gravação apagou a primeira. Nenhum erro, nenhum aviso, só um número errado.`,
     }
   }
   return locked
-    ? { good: true, title: 'Correct, in any order', text: 'Only one thread at a time can be between the read and the write. Reset and try to break it: the lock makes the other thread wait.' }
-    : { good: true, title: 'Correct, but only because of the order', text: 'One thread finished before the other read the counter. Nothing in the code guarantees that. Reset and alternate the threads.' }
+    ? { good: true, title: 'Certo, em qualquer ordem', text: 'Só uma thread por vez pode ficar entre a leitura e a gravação. Recomece e tente quebrar: o lock faz a outra thread esperar.' }
+    : { good: true, title: 'Certo, mas só por causa da ordem', text: 'Uma thread terminou antes de a outra ler o contador, e nada no código garante isso. Recomece e alterne as threads.' }
 }
 
 function ThreadCard({ id, race, onStep }) {
@@ -72,8 +72,8 @@ function ThreadCard({ id, race, onStep }) {
     <div className="bg-dark-bg border border-dark-border rounded-2xl p-5 flex flex-col">
       <div className="flex items-center justify-between mb-4">
         <h3 className="font-bold">Thread {id}</h3>
-        {thread.blocked && <Badge variant="coral">Blocked: waiting for the lock</Badge>}
-        {finished && <Badge variant="green">Finished</Badge>}
+        {thread.blocked && <Badge variant="coral">Bloqueada: esperando o lock</Badge>}
+        {finished && <Badge variant="green">Terminou</Badge>}
       </div>
       <ol className="font-mono text-sm mb-4">
         {lines.map((op, i) => (
@@ -93,7 +93,7 @@ function ThreadCard({ id, race, onStep }) {
       <p className="font-mono text-sm text-gray-400 mb-4 mt-auto">
         value = <span className="text-thread-yellow">{thread.local ?? '–'}</span>
       </p>
-      <Button onClick={() => onStep(id)} disabled={!canStep(race, id)}>Step {id}</Button>
+      <Button onClick={() => onStep(id)} disabled={!canStep(race, id)}>Avançar {id}</Button>
     </div>
   )
 }
@@ -142,28 +142,28 @@ export default function RaceLab() {
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
         >
-          <Badge variant="coral" className="mb-4">Hands-on</Badge>
+          <Badge variant="coral" className="mb-4">Mão na massa</Badge>
           <h2 className="text-5xl font-bold mb-4">
-            Break the <span className="text-gradient">Counter</span>
+            Quebre o <span className="text-gradient">Contador</span>
           </h2>
           <p className="text-gray-400 text-lg max-w-2xl mx-auto">
-            Two threads add 1 to the same counter, so it should end at {EXPECTED}. You are the scheduler: you choose which thread moves next. Can you make it end at 1?
+            Duas threads somam 1 ao mesmo contador, então ele deveria terminar em {EXPECTED}. Você é o escalonador e decide qual thread avança. Consegue fazer ele terminar em 1?
           </p>
         </motion.div>
 
         {/* Goals */}
         <ul className="flex flex-wrap justify-center gap-x-8 gap-y-2 mb-8 text-sm">
-          {[[goals.broken, 'Lose an update'], [goals.fixed, 'Finish with the lock']].map(([done, label]) => (
+          {[[goals.broken, 'Perder um incremento'], [goals.fixed, 'Terminar com o lock']].map(([done, label]) => (
             <li key={label} className={done ? 'text-thread-green' : 'text-gray-400'}>
               <span aria-hidden="true">{done ? '✓' : '○'}</span> {label}
-              {done && <span className="sr-only"> (done)</span>}
+              {done && <span className="sr-only"> (concluído)</span>}
             </li>
           ))}
         </ul>
 
         {/* Lock Selector */}
-        <div role="group" aria-label="Protection" className="flex flex-wrap justify-center gap-2 sm:gap-4 mb-8">
-          {[[false, 'Without lock'], [true, 'With lock']].map(([locked, label]) => (
+        <div role="group" aria-label="Proteção" className="flex flex-wrap justify-center gap-2 sm:gap-4 mb-8">
+          {[[false, 'Sem lock'], [true, 'Com lock']].map(([locked, label]) => (
             <Button
               key={label}
               variant={race.locked === locked ? 'primary' : 'outline'}
@@ -179,12 +179,12 @@ export default function RaceLab() {
         <div className="grid md:grid-cols-[1fr_12rem_1fr] gap-4 mb-4">
           <ThreadCard id={THREADS[0]} race={race} onStep={handleStep} />
           <div className="max-md:-order-1 bg-dark-surface border border-dark-border rounded-2xl p-5 text-center flex flex-col justify-center">
-            <p className="text-sm text-gray-400">Shared memory</p>
+            <p className="text-sm text-gray-400">Memória compartilhada</p>
             <p className="font-mono text-sm mt-3">counter</p>
             <p className="font-mono text-6xl font-bold text-thread-yellow">{race.counter}</p>
             {race.locked && (
               <p className="text-sm text-gray-400 mt-3">
-                Lock: <span className="text-white">{race.owner ? `held by ${race.owner}` : 'free'}</span>
+                Lock: <span className="text-white">{race.owner ? `com a thread ${race.owner}` : 'livre'}</span>
               </p>
             )}
           </div>
@@ -194,9 +194,9 @@ export default function RaceLab() {
         {/* History and Result */}
         <div className="bg-dark-bg border border-dark-border rounded-2xl p-5 mb-4">
           <div className="flex items-center justify-between gap-4 mb-3">
-            <h3 className="text-sm text-gray-400">What happened, in order</h3>
+            <h3 className="text-sm text-gray-400">O que aconteceu, em ordem</h3>
             <Button size="sm" variant="outline" onClick={() => start(race.locked)} disabled={!race.log.length}>
-              ↻ Reset
+              ↻ Recomeçar
             </Button>
           </div>
           <ol className="flex flex-wrap items-start gap-2 min-h-8 text-xs font-mono">
@@ -227,16 +227,16 @@ export default function RaceLab() {
 
         {/* Random Scheduling */}
         <div className="bg-dark-bg border border-dark-border rounded-2xl p-5 mb-4 flex flex-col sm:flex-row sm:items-center gap-4">
-          <Button variant="secondary" className="shrink-0" onClick={runMany}>Run 1,000 random orders</Button>
+          <Button variant="secondary" className="shrink-0" onClick={runMany}>Rodar 1.000 ordens aleatórias</Button>
           <p aria-live="polite" className="text-sm text-gray-400">
             {wrongRuns === null
-              ? 'In a real program you are not the scheduler. Let chance decide the order and count the wrong results.'
+              ? 'Em um programa real, você não controla a ordem. Deixe o acaso decidir e conte os resultados errados.'
               : (
                 <>
-                  <strong className="text-white">Wrong in {wrongRuns.toLocaleString('en-US')} of 1,000.</strong>{' '}
+                  <strong className="text-white">Errado em {wrongRuns.toLocaleString('pt-BR')} de 1.000.</strong>{' '}
                   {race.locked
-                    ? 'The lock removes the bad orders instead of making them unlikely.'
-                    : 'Here the threads switch at every step. In real code they switch far less often, so the same bug can pass every test and show up only in production.'}
+                    ? 'O lock elimina as ordens ruins, em vez de só torná-las raras.'
+                    : 'Aqui as threads podem trocar a cada passo. Em código real elas trocam muito menos, então o mesmo erro pode passar em todos os testes e só aparecer em produção.'}
                 </>
               )}
           </p>
@@ -244,11 +244,11 @@ export default function RaceLab() {
 
         {/* Runnable Program */}
         <div className="bg-dark-surface border border-dark-border rounded-2xl p-5">
-          <h3 className="font-bold mb-1">Try it on your machine</h3>
+          <h3 className="font-bold mb-1">Rode no seu computador</h3>
           <p className="text-sm text-gray-400 mb-4">
             {race.locked
-              ? 'Run it as many times as you like: it always prints 2000.'
-              : "It should print 2000, and it won't. Python's GIL doesn't help: it can switch threads between the read and the write."}
+              ? 'Execute quantas vezes quiser: o resultado é sempre 2000.'
+              : 'Deveria dar 2000, e não dá. O GIL do Python não evita isso: a troca de thread pode acontecer entre a leitura e a gravação.'}
           </p>
           <CodeBlock code={program(race.locked)} language="python" />
         </div>

@@ -12,8 +12,8 @@ const API_ERRORS = {
 
 function extractApiError(err) {
   const detail = err?.response?.data?.detail
-  if (typeof detail === 'string') return API_ERRORS[detail] || detail
-  if (Array.isArray(detail) && detail[0]?.msg) return detail[0].msg
+  if (API_ERRORS[detail]) return API_ERRORS[detail]
+  if (Array.isArray(detail)) return 'Verifique os dados informados.'
   if (err?.response?.status === 429) return 'Muitas tentativas. Tente novamente em instantes.'
   return 'Erro inesperado. Tente novamente.'
 }
@@ -51,7 +51,7 @@ export default function AuthModal({ open, mode = 'login', onClose, onSwitchMode 
   const validate = () => {
     if (!email.includes('@')) return 'E-mail inválido.'
     if (isRegister && username.trim().length < 3) {
-      return 'Username deve ter ao menos 3 caracteres.'
+      return 'O nome de usuário deve ter ao menos 3 caracteres.'
     }
     if (isRegister && !PASSWORD_RULE.test(password)) {
       return 'Senha precisa ter 8+ caracteres com maiúscula, minúscula e número.'
@@ -138,7 +138,7 @@ export default function AuthModal({ open, mode = 'login', onClose, onSwitchMode 
               {isRegister && (
                 <div>
                   <label className="block text-sm text-gray-400 mb-1" htmlFor="auth-username">
-                    Username
+                    Nome de usuário
                   </label>
                   <input
                     id="auth-username"

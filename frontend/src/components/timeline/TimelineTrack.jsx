@@ -5,7 +5,7 @@ export default function TimelineTrack({ label, description, segments, time, scal
 
   return (
     <div className="flex items-center gap-3">
-      <span className="w-14 shrink-0 text-sm font-mono text-gray-300">{label}</span>
+      <span className="w-18 shrink-0 text-sm font-mono text-gray-300">{label}</span>
       <div
         role="img"
         aria-label={description ? `${label}: ${description}` : label}

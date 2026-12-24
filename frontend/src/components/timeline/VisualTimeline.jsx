@@ -10,33 +10,30 @@ const SLOWDOWN = 20 // one simulated ms takes 20 ms on screen
 
 // Blocked is striped, so the states don't depend on color alone
 const STATES = {
-  running: { label: 'Running', className: 'bg-thread-cyan' },
+  running: { label: 'Executando', className: 'bg-thread-cyan' },
   blocked: {
-    label: 'Blocked on I/O',
+    label: 'Bloqueada em I/O',
     className: 'bg-[repeating-linear-gradient(45deg,var(--color-thread-coral)_0_4px,transparent_4px_9px)]',
   },
-  // Not "for the core": in sequential mode it may be idle, and they still wait
-  ready: { label: 'Waiting its turn', className: 'bg-gray-700/60' },
+  // Not "o núcleo": in sequential mode it may be idle, and they still wait
+  ready: { label: 'Esperando a vez', className: 'bg-gray-700/60' },
 }
 
 const INSIGHTS = {
   io: {
-    sequential: "The core is idle during every wait. Task B can't start until A is completely finished, even while A is only waiting for I/O.",
-    concurrent: 'Still one core, and only one task runs at any instant, but now the waits overlap: while A is blocked, B and C use the core. That is concurrency without parallelism.',
-    parallel: "Three cores barely beat one here, and they are idle most of the time. More cores don't make a wait any shorter.",
+    sequential: 'O núcleo fica ocioso durante cada espera. A tarefa B só começa quando A termina por completo, mesmo enquanto A está apenas esperando o I/O.',
+    concurrent: 'Ainda é um núcleo só, e só uma tarefa executa a cada instante, mas agora as esperas se sobrepõem: enquanto A está bloqueada, B e C usam o núcleo. Isso é concorrência sem paralelismo.',
+    parallel: 'Três núcleos mal ganham de um, e passam a maior parte do tempo ociosos. Mais núcleos não encurtam uma espera.',
   },
   cpu: {
-    sequential: 'There is nothing to wait for, so the core is always busy. 330 ms of computing on one core takes 330 ms.',
-    concurrent: 'The same total as sequential. Taking turns lets every task make progress, but one core still has to do all the work. Real switches also cost a little, so it would be slightly slower.',
-    parallel: 'Now the tasks really run at the same instant, and the total drops to the longest task. This is the case where more cores pay off.',
+    sequential: 'Não há nada para esperar, então o núcleo está sempre ocupado. São 330 ms de cálculo em um núcleo: 330 ms no total.',
+    concurrent: 'O mesmo total do sequencial. Com o revezamento todas as tarefas avançam, mas um núcleo só continua tendo que fazer todo o trabalho. Na vida real cada troca também custa um pouco, então seria ligeiramente mais lento.',
+    parallel: 'Agora as tarefas executam mesmo no mesmo instante, e o total cai para o da tarefa mais longa. É neste caso que mais núcleos compensam.',
   },
 }
 
 const describe = (segments) =>
-  segments.map((s) => {
-    const state = STATES[s.state].label.replace(/^\w/, (c) => c.toLowerCase())
-    return `${state} ${s.start} to ${s.end} ms`
-  }).join(', ')
+  segments.map((s) => `${STATES[s.state].label.replace(/^./, (c) => c.toLowerCase())} de ${s.start} a ${s.end} ms`).join(', ')
 
 const simulateAll = (workload) =>
   Object.fromEntries(Object.keys(MODES).map((m) => [m, simulate(WORKLOADS[workload].tasks, MODES[m])]))
@@ -106,17 +103,17 @@ export default function VisualTimeline() {
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
         >
-          <Badge variant="green" className="mb-4">Interactive Demo</Badge>
+          <Badge variant="green" className="mb-4">Simulação interativa</Badge>
           <h2 className="text-5xl font-bold mb-4">
-            Execution <span className="text-gradient">Timeline</span>
+            Linha do <span className="text-gradient">Tempo</span>
           </h2>
           <p className="text-gray-400 text-lg max-w-2xl mx-auto">
-            The same three tasks, run in three ways. Before you press Run, guess which one finishes first. Then change the kind of work and guess again.
+            As mesmas três tarefas, de três formas. Antes de executar, tente adivinhar qual termina primeiro. Depois troque o tipo de trabalho e tente de novo.
           </p>
         </motion.div>
 
         {/* Workload Selector */}
-        <div role="group" aria-label="Kind of work" className="flex flex-wrap justify-center gap-2 sm:gap-4 mb-4">
+        <div role="group" aria-label="Tipo de trabalho" className="flex flex-wrap justify-center gap-2 sm:gap-4 mb-4">
           {Object.entries(WORKLOADS).map(([id, { label, hint }]) => (
             <Button
               key={id}
@@ -131,7 +128,7 @@ export default function VisualTimeline() {
         </div>
 
         {/* Mode Selector */}
-        <div role="group" aria-label="Execution mode" className="flex flex-wrap items-center justify-center gap-2 sm:gap-4 mb-8">
+        <div role="group" aria-label="Modo de execução" className="flex flex-wrap items-center justify-center gap-2 sm:gap-4 mb-8">
           {Object.entries(MODES).map(([id, { label }]) => (
             <Button
               key={id}
@@ -169,7 +166,7 @@ export default function VisualTimeline() {
             {Array.from({ length: MODES[mode].cores }, (_, core) => (
               <TimelineTrack
                 key={core}
-                label={`Core ${core + 1}`}
+                label={`Núcleo ${core + 1}`}
                 segments={coreSegments(core)}
                 time={time}
                 scale={scale}
@@ -178,7 +175,7 @@ export default function VisualTimeline() {
           </div>
 
           <div className="flex items-center gap-3 mt-6">
-            <label htmlFor="timeline-time" className="w-14 shrink-0 text-sm text-gray-500">Rewind</label>
+            <label htmlFor="timeline-time" className="w-18 shrink-0 text-sm text-gray-500">Voltar</label>
             {/* As wide as this mode's total, so the thumb lines up with the lanes */}
             <div className="flex-1 min-w-0">
               <input
@@ -209,18 +206,18 @@ export default function VisualTimeline() {
         {/* Controls */}
         <div className="flex justify-center mb-8">
           <Button variant="primary" size="lg" onClick={run} disabled={isRunning}>
-            {isRunning ? 'Running...' : isFinished ? '↻ Run again' : `▶ Run ${MODES[mode].label}`}
+            {isRunning ? 'Executando...' : isFinished ? '↻ Executar de novo' : `▶ Executar: ${MODES[mode].label}`}
           </Button>
         </div>
 
         {/* Comparison */}
         <div className="bg-dark-bg border border-dark-border rounded-2xl p-4 sm:p-8">
-          <h3 className="font-bold mb-4">Total time and core use, {WORKLOADS[workload].label}</h3>
+          <h3 className="font-bold mb-4">Tempo total e uso dos núcleos: {WORKLOADS[workload].label.toLowerCase()}</h3>
           <div className="space-y-3">
             {Object.entries(MODES).map(([id, { label }]) => {
               const done = finished[`${workload}:${id}`]
               return (
-                <div key={id} className="grid grid-cols-[6rem_1fr] sm:grid-cols-[6rem_1fr_10rem] items-center gap-x-3 text-sm">
+                <div key={id} className="grid grid-cols-[6rem_1fr] sm:grid-cols-[6rem_1fr_11rem] items-center gap-x-3 text-sm">
                   <span className={mode === id ? 'text-thread-cyan' : 'text-gray-400'}>{label}</span>
                   <div className="h-2 rounded-full bg-dark-surface overflow-hidden">
                     <div
@@ -229,7 +226,7 @@ export default function VisualTimeline() {
                     />
                   </div>
                   <span className="max-sm:col-start-2 font-mono text-gray-400 sm:text-right">
-                    {done ? `${results[id].total} ms · ${Math.round(results[id].busy * 100)}% busy` : 'not run yet'}
+                    {done ? `${results[id].total} ms · ${Math.round(results[id].busy * 100)}% em uso` : 'ainda não executado'}
                   </span>
                 </div>
               )

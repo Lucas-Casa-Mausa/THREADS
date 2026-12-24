@@ -9,6 +9,7 @@ class QuizOption(BaseModel):
 
 class QuizQuestion(BaseModel):
     id: str
+    section: str
     question: str
     options: List[QuizOption]
 

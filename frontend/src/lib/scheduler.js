@@ -8,29 +8,29 @@ const io = (ms) => ({ kind: 'io', ms })
 
 export const WORKLOADS = {
   io: {
-    label: 'I/O-bound',
-    hint: 'mostly waiting for network or disk',
+    label: 'Espera',
+    hint: 'I/O, como rede e disco',
     tasks: [
-      { id: 'A', name: 'Task A', phases: [cpu(20), io(80), cpu(20)] },
-      { id: 'B', name: 'Task B', phases: [cpu(20), io(120), cpu(20)] },
-      { id: 'C', name: 'Task C', phases: [cpu(20), io(60), cpu(20)] },
+      { id: 'A', name: 'Tarefa A', phases: [cpu(20), io(80), cpu(20)] },
+      { id: 'B', name: 'Tarefa B', phases: [cpu(20), io(120), cpu(20)] },
+      { id: 'C', name: 'Tarefa C', phases: [cpu(20), io(60), cpu(20)] },
     ],
   },
   cpu: {
-    label: 'CPU-bound',
-    hint: 'always computing, never waiting',
+    label: 'Cálculo',
+    hint: 'CPU o tempo todo',
     tasks: [
-      { id: 'A', name: 'Task A', phases: [cpu(100)] },
-      { id: 'B', name: 'Task B', phases: [cpu(150)] },
-      { id: 'C', name: 'Task C', phases: [cpu(80)] },
+      { id: 'A', name: 'Tarefa A', phases: [cpu(100)] },
+      { id: 'B', name: 'Tarefa B', phases: [cpu(150)] },
+      { id: 'C', name: 'Tarefa C', phases: [cpu(80)] },
     ],
   },
 }
 
 export const MODES = {
-  sequential: { label: 'Sequential', hint: '1 core, one task at a time', cores: 1, oneAtATime: true },
-  concurrent: { label: 'Concurrent', hint: '1 core, taking turns', cores: 1, oneAtATime: false },
-  parallel: { label: 'Parallel', hint: '3 cores, one per task', cores: 3, oneAtATime: false },
+  sequential: { label: 'Sequencial', hint: '1 núcleo, uma tarefa por vez', cores: 1, oneAtATime: true },
+  concurrent: { label: 'Concorrente', hint: '1 núcleo, revezando', cores: 1, oneAtATime: false },
+  parallel: { label: 'Paralelo', hint: '3 núcleos, um por tarefa', cores: 3, oneAtATime: false },
 }
 
 // Returns when each task was ready (waiting its turn), running or blocked

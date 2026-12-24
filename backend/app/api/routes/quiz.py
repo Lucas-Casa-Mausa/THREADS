@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
-from typing import List
+from sqlalchemy import func, select
+from typing import List, Optional
 from uuid import UUID
 from app.db.session import get_db
 from app.db.models.quiz_result import QuizResult
@@ -14,7 +14,7 @@ from app.schemas.quiz import (
     QuizSummary
 )
 from app.services.quiz_service import get_questions, get_question_by_id, check_answer
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, get_optional_user
 
 router = APIRouter(prefix="/quiz", tags=["quiz"])
 
@@ -27,9 +27,9 @@ async def get_quiz_questions(db: AsyncSession = Depends(get_db)):
 async def submit_quiz_answer(
     submission: QuizSubmit,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Optional[User] = Depends(get_optional_user)
 ):
-    """Submit a quiz answer for the authenticated user and get immediate feedback."""
+    """Check a quiz answer. Guests get the feedback too, but only users have it stored."""
 
     question = await get_question_by_id(db, submission.question_id)
     if not question:
@@ -46,17 +46,16 @@ async def submit_quiz_answer(
 
     result = check_answer(question, submission.selected)
 
-    # Always bind the result to the authenticated user — never trust submission.user_id.
-    quiz_result = QuizResult(
-        user_id=current_user.id,
-        question_id=submission.question_id,
-        selected=submission.selected,
-        is_correct=result["is_correct"],
-        score=result["score"]
-    )
-
-    db.add(quiz_result)
-    await db.commit()
+    if current_user:
+        # Always bind the result to the authenticated user — never trust the payload.
+        db.add(QuizResult(
+            user_id=current_user.id,
+            question_id=submission.question_id,
+            selected=submission.selected,
+            is_correct=result["is_correct"],
+            score=result["score"]
+        ))
+        await db.commit()
 
     return QuizFeedback(**result)
 
@@ -93,15 +92,20 @@ async def get_quiz_summary(
             detail="Cannot access another user's quiz summary",
         )
 
-    # Get latest attempt (most recent 3 questions)
-    result = await db.execute(
-        select(QuizResult)
-        .where(QuizResult.user_id == current_user.id)
-        .order_by(QuizResult.submitted_at.desc())
-        .limit(3)
+    # Latest answer of each question. The database picks them: the history grows
+    # with every retake, and loading all of it here would stall the event loop.
+    recency = func.row_number().over(
+        partition_by=QuizResult.question_id,
+        order_by=QuizResult.submitted_at.desc(),
     )
-    latest_results = result.scalars().all()
-    
+    answers = (
+        select(QuizResult.is_correct, QuizResult.score, recency.label("recency"))
+        .where(QuizResult.user_id == current_user.id)
+        .subquery()
+    )
+    result = await db.execute(select(answers).where(answers.c.recency == 1))
+    latest_results = result.all()
+
     if not latest_results:
         return QuizSummary(
             total_questions=0,

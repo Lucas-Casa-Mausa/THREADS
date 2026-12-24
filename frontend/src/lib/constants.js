@@ -26,13 +26,6 @@ export const ANIMATION = {
   verySlow: 1.2,
 };
 
-// Quiz Config
-export const QUIZ_CONFIG = {
-  totalQuestions: 3,
-  scorePerQuestion: 1,
-  passingScore: 2,
-};
-
 // Thread Paths (for ThreadCanvas)
 export const THREAD_PATHS = [
   { d: "M0,200 C200,100 400,300 800,150", color: THREAD_COLORS.cyan },
@@ -41,11 +34,14 @@ export const THREAD_PATHS = [
   { d: "M0,180 C250,280 550,80  800,300", color: THREAD_COLORS.yellow },
 ];
 
-// Sections for Progress Tracking
-export const SECTIONS = {
-  HERO: 'hero',
-  TIMELINE: 'timeline',
-  RACE: 'race',
-  CODE: 'code',
-  QUIZ: 'quiz',
-};
+// Sections of the page, in order. The ids are also the anchors, the progress
+// keys and the `section` of each quiz question.
+export const SECTIONS = [
+  { id: 'hero', label: 'Conceitos', hover: 'hover:text-thread-cyan' },
+  { id: 'timeline', label: 'Linha do tempo', hover: 'hover:text-thread-green' },
+  { id: 'race', label: 'Condição de corrida', hover: 'hover:text-thread-coral' },
+  { id: 'code', label: 'Exemplos', hover: 'hover:text-thread-cyan' },
+  { id: 'quiz', label: 'Quiz', hover: 'hover:text-thread-yellow' },
+];
+
+export const sectionLabel = (id) => SECTIONS.find((s) => s.id === id)?.label ?? id;

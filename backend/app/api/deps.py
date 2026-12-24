@@ -2,12 +2,14 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from typing import Optional
 from uuid import UUID
 from app.db.session import get_db
 from app.db.models.user import User
 from app.core.security import decode_access_token
 
 security = HTTPBearer()
+optional_security = HTTPBearer(auto_error=False)
 
 async def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security),
@@ -49,3 +51,12 @@ async def get_current_user(
         )
     
     return user
+
+async def get_optional_user(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(optional_security),
+    db: AsyncSession = Depends(get_db)
+) -> Optional[User]:
+    """Dependency for routes open to guests. A token that is sent must still be valid."""
+    if credentials is None:
+        return None
+    return await get_current_user(credentials, db)

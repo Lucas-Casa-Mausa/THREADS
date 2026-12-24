@@ -1,87 +1,69 @@
 import { create } from 'zustand'
 import { quizAPI } from '../lib/api'
 import { useProgressStore } from '../store/progressStore'
-import { useUserStore } from '../store/userStore'
 
-const QUIZ_QUESTIONS = [
-  {
-    id: "q1",
-    question: "O que melhor descreve Concorrência?",
-    options: [
-      { id: "a", text: "Duas tarefas executam exatamente ao mesmo tempo" },
-      { id: "b", text: "Múltiplas tarefas progridem em períodos sobrepostos" },
-      { id: "c", text: "Uma tarefa espera outra terminar" },
-      { id: "d", text: "Tarefas em threads separadas do SO" }
-    ],
-    correct: "b",
-    feedback: {
-      correct: "Exato! Concorrência é sobre estrutura, não execução simultânea.",
-      incorrect: "Quase! Concorrência significa gerenciar múltiplas tarefas — não necessariamente ao mesmo tempo."
-    }
-  },
-  {
-    id: "q2",
-    question: "Qual afirmação é verdadeira sobre Paralelismo?",
-    options: [
-      { id: "a", text: "Pode acontecer em um único core de CPU" },
-      { id: "b", text: "É o mesmo que concorrência" },
-      { id: "c", text: "Requer múltiplos cores de CPU" },
-      { id: "d", text: "É sempre mais rápido que código sequencial" }
-    ],
-    correct: "c",
-    feedback: {
-      correct: "Correto! Paralelismo verdadeiro precisa de hardware com múltiplos cores.",
-      incorrect: "Não exatamente. Paralelismo requer execução simultânea em diferentes cores de CPU."
-    }
-  },
-  {
-    id: "q3",
-    question: "Quando usar Threading?",
-    options: [
-      { id: "a", text: "Para operações matemáticas intensivas" },
-      { id: "b", text: "Para operações I/O (arquivos, rede, database)" },
-      { id: "c", text: "Para garantir execução paralela" },
-      { id: "d", text: "Apenas em linguagens compiladas" }
-    ],
-    correct: "b",
-    feedback: {
-      correct: "Perfeito! Threading brilha em operações I/O onde há espera (I/O-bound).",
-      incorrect: "Pense em quando seu programa está esperando (I/O), não calculando (CPU)."
-    }
-  }
-]
-
-export const useQuiz = create((set, get) => ({
-  questions: QUIZ_QUESTIONS,
+const newAttempt = {
   answers: {},
-  submitted: [], // ids of the questions already submitted in this attempt
+  results: {}, // question id -> feedback from the API; an entry means it was submitted
   currentQuestion: 0,
   isComplete: false,
+  isSubmitting: false,
+  submitFailed: false,
+}
+
+// The API knows the right answers, so guests ask it too: it only stores the
+// result of who is logged in.
+const checkAnswer = async (payload) => {
+  try {
+    return await quizAPI.submitAnswer(payload)
+  } catch (err) {
+    // The session expired and the 401 already logged the user out: go on as a guest.
+    if (err.response?.status !== 401) throw err
+    return quizAPI.submitAnswer(payload)
+  }
+}
+
+export const useQuiz = create((set, get) => ({
+  status: 'idle', // 'idle' | 'loading' | 'ready' | 'error'
+  questions: [],
+  attempt: 0,
+  ...newAttempt,
+
+  load: async () => {
+    if (get().status === 'loading') return
+    set({ status: 'loading' })
+    try {
+      const { data } = await quizAPI.getQuestions()
+      set({ questions: data, status: data.length ? 'ready' : 'error' })
+    } catch (err) {
+      console.warn('Quiz load failed:', err)
+      set({ status: 'error' })
+    }
+  },
 
   selectAnswer: (questionId, optionId) => {
-    if (get().submitted.includes(questionId)) return
+    if (get().results[questionId] || get().isSubmitting) return
     set(state => ({
       answers: { ...state.answers, [questionId]: optionId }
     }))
   },
 
-  submitAnswer: () => {
-    const { questions, answers, submitted, currentQuestion } = get()
-    const question = questions[currentQuestion]
-    const selectedAnswer = answers[question.id]
+  submitAnswer: async () => {
+    const { questions, answers, results, currentQuestion, isSubmitting, attempt } = get()
+    const { id } = questions[currentQuestion]
+    if (!answers[id] || results[id] || isSubmitting) return
 
-    if (!selectedAnswer || submitted.includes(question.id)) return
-
-    set({ submitted: [...submitted, question.id] })
-
-    // Persist to backend when authenticated. Fire-and-forget — UI feedback
-    // is local and instantaneous; we don't block on the network nor surface
-    // errors (the local quiz is also valuable on its own).
-    if (useUserStore.getState().isAuthenticated) {
-      quizAPI
-        .submitAnswer({ question_id: question.id, selected: selectedAnswer })
-        .catch((err) => console.warn('Quiz sync failed:', err))
+    set({ isSubmitting: true, submitFailed: false })
+    let outcome
+    try {
+      const { data } = await checkAnswer({ question_id: id, selected: answers[id] })
+      outcome = { results: { ...results, [id]: data } }
+    } catch (err) {
+      console.warn('Quiz check failed:', err)
+      outcome = { submitFailed: true }
     }
+    // The quiz may have been restarted while we waited
+    if (get().attempt === attempt) set({ isSubmitting: false, ...outcome })
   },
 
   nextQuestion: () => {
@@ -101,42 +83,27 @@ export const useQuiz = create((set, get) => ({
     }))
   },
 
-  reset: () => {
-    set({
-      answers: {},
-      submitted: [],
-      currentQuestion: 0,
-      isComplete: false
-    })
-  },
+  reset: () => set(state => ({ ...newAttempt, attempt: state.attempt + 1 })),
 
   // Whether the question on screen was submitted, so its feedback is shown.
-  isSubmitted: () => {
-    const { questions, submitted, currentQuestion } = get()
-    return submitted.includes(questions[currentQuestion].id)
-  },
-
-  getScore: () => {
-    const { questions, answers, submitted } = get()
-    return questions.filter(q => submitted.includes(q.id) && answers[q.id] === q.correct).length
-  },
-
-  getProgress: () => {
-    const { answers, questions } = get()
-    return Object.keys(answers).length / questions.length * 100
-  },
+  isSubmitted: () => Boolean(get().getCurrentFeedback()),
 
   getCurrentFeedback: () => {
-    const { questions, answers, currentQuestion } = get()
-    const question = questions[currentQuestion]
-    const selectedAnswer = answers[question.id]
-    
-    if (!selectedAnswer) return null
-    
-    const isCorrect = selectedAnswer === question.correct
-    return {
-      isCorrect,
-      message: isCorrect ? question.feedback.correct : question.feedback.incorrect
-    }
+    const { questions, results, currentQuestion } = get()
+    return results[questions[currentQuestion].id] ?? null
+  },
+
+  getScore: () => Object.values(get().results).filter(r => r.is_correct).length,
+
+  getProgress: () => {
+    const { results, questions } = get()
+    return Object.keys(results).length / questions.length * 100
+  },
+
+  // Lessons of the questions answered wrong, in quiz order
+  getSectionsToReview: () => {
+    const { questions, results } = get()
+    const wrong = questions.filter(q => results[q.id] && !results[q.id].is_correct)
+    return [...new Set(wrong.map(q => q.section))]
   }
 }))

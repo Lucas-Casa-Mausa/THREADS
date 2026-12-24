@@ -9,7 +9,7 @@ class QuizResult(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
-    question_id = Column(String, nullable=False)  # 'q1' | 'q2' | 'q3'
+    question_id = Column(String, nullable=False)
     selected = Column(String, nullable=False)  # Selected option id
     is_correct = Column(Boolean, nullable=False)
     score = Column(Integer, nullable=False)  # 0 or 1
