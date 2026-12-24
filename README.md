@@ -141,6 +141,11 @@ alembic upgrade head
 uvicorn app.main:app --reload  # Runs on http://localhost:8000
 ```
 
+> **Behind a reverse proxy**, tell uvicorn which address to trust, or the rate limits treat all
+> visitors as a single one: `FORWARDED_ALLOW_IPS=<proxy IP> uvicorn app.main:app`. It is not needed
+> when the proxy runs on the same host. Set it in the environment of the process, not in
+> `backend/.env`: uvicorn doesn't read that file, and the API refuses to start with unknown settings.
+
 ### 4️⃣ Frontend Setup
 ```bash
 cd frontend
