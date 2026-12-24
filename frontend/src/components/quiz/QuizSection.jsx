@@ -9,10 +9,10 @@ export default function QuizSection() {
   const {
     currentQuestion,
     questions,
-    showFeedback,
     isComplete,
     nextQuestion,
     previousQuestion,
+    isSubmitted,
     getProgress
   } = useQuiz()
 
@@ -59,7 +59,7 @@ export default function QuizSection() {
               <QuizQuestion />
               
               {/* Navigation */}
-              {showFeedback && (
+              {isSubmitted() && (
                 <motion.div 
                   className="flex items-center justify-between mt-6"
                   initial={{ opacity: 0, y: 20 }}

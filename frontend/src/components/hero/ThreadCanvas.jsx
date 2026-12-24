@@ -1,5 +1,5 @@
 import { useRef, useEffect, useState } from 'react'
-import { motion, useScroll, useTransform } from 'framer-motion'
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import { useMousePosition } from '../../hooks/useMousePosition'
 import { THREAD_PATHS } from '../../lib/constants'
 
@@ -7,6 +7,7 @@ export default function ThreadCanvas() {
   const containerRef = useRef(null)
   const { x: mouseX, y: mouseY, isTouch } = useMousePosition()
   const [isMobile, setIsMobile] = useState(false)
+  const reduceMotion = useReducedMotion()
 
   // Detect mobile screen size
   useEffect(() => {
@@ -30,9 +31,10 @@ export default function ThreadCanvas() {
     ? THREAD_PATHS.slice(0, 2) // Only cyan and green on mobile
     : THREAD_PATHS
 
-  // Mouse parallax offset (disabled on touch devices)
-  const parallaxX = !isTouch && !isMobile ? mouseX * 20 : 0
-  const parallaxY = !isTouch && !isMobile ? mouseY * 20 : 0
+  // Mouse parallax offset (disabled on touch devices and with reduced motion)
+  const hasParallax = !isTouch && !isMobile && !reduceMotion
+  const parallaxX = hasParallax ? mouseX * 20 : 0
+  const parallaxY = hasParallax ? mouseY * 20 : 0
 
   return (
     <div ref={containerRef} className="absolute inset-0 w-full h-full overflow-hidden">
@@ -73,8 +75,8 @@ export default function ThreadCanvas() {
               strokeLinecap="round"
               strokeLinejoin="round"
               filter={`url(#glow-${i})`}
-              style={{ pathLength }}
-              initial={{ pathLength: 0, opacity: 0 }}
+              style={{ pathLength: reduceMotion ? 1 : pathLength }}
+              initial={reduceMotion ? false : { pathLength: 0, opacity: 0 }}
               animate={{ pathLength: 1, opacity: 1 }}
               transition={{
                 pathLength: { 

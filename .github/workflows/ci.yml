@@ -3,8 +3,9 @@ name: CI
 on:
   push:
     branches: [ main ]
+  # No branch filter: stacked pull requests target other branches, and changing
+  # their base to main later does not start a run.
   pull_request:
-    branches: [ main ]
 
 jobs:
   backend-tests:
@@ -42,18 +43,36 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r backend/requirements.txt
 
-      - name: Run Backend Tests
+      - name: Check Migrations
+        working-directory: backend
         env:
           DATABASE_URL: postgresql+asyncpg://threads:threads123@localhost:5432/threads
           SECRET_KEY: threads-ci-secret-key-at-least-32-chars-long-2026-safe
-          DEBUG: "True"
         run: |
-          cd backend
-          pytest -v
+          alembic upgrade head
+          alembic check
+          alembic downgrade -1
+          alembic upgrade head
+
+      # The suite drops every table, so it gets its own database.
+      - name: Create Test Database
+        env:
+          PGPASSWORD: threads123
+        run: psql -h localhost -U threads -d threads -c "CREATE DATABASE threads_test"
+
+      - name: Run Backend Tests
+        working-directory: backend
+        env:
+          TEST_DATABASE_URL: postgresql+asyncpg://threads:threads123@localhost:5432/threads_test
+          SECRET_KEY: threads-ci-secret-key-at-least-32-chars-long-2026-safe
+        run: pytest -v
 
   frontend-build:
-    name: Frontend Build & Lint
+    name: Frontend Lint, Test & Build
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
 
     steps:
       - name: Checkout Code
@@ -62,16 +81,18 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install Frontend Dependencies
-        run: |
-          cd frontend
-          npm install
+        run: npm ci
 
-      - name: Build Frontend
-        run: |
-          cd frontend
-          npm run build
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build

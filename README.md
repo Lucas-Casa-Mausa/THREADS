@@ -44,7 +44,7 @@
 - Simulated terminal output with typing animations
 
 ### 🧩 Dynamic Quiz System
-- Questions stored in PostgreSQL with automated database seeding
+- Questions seeded in PostgreSQL and served by the API (the UI still uses a local copy)
 - Instant feedback with detailed explanations
 - Score tracking, summaries, and historical analytics for authenticated users
 
@@ -103,14 +103,14 @@
 ## 📦 Installation & Setup
 
 ### Prerequisites
-- **Node.js** 20+ (for frontend)
+- **Node.js** 22.22+ (for frontend)
 - **Python** 3.11+ (Python 3.13 recommended)
 - **Docker** and Docker Compose
 
 ### 1️⃣ Clone the Repository
 ```bash
-git clone https://github.com/yourusername/threads.git
-cd threads
+git clone https://github.com/Lucas-Casa-Mausa/THREADS.git
+cd THREADS
 ```
 
 ### 2️⃣ Start the Database (PostgreSQL 17)
@@ -125,8 +125,9 @@ python -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 pip install -r requirements.txt
 
-# Configure environment
+# Configure environment (the API refuses to start with the placeholder key)
 cp .env.example .env
+sed -i.bak "s/^SECRET_KEY=.*/SECRET_KEY=$(openssl rand -hex 32)/" .env && rm .env.bak
 
 # Run database migrations
 alembic upgrade head
@@ -182,24 +183,30 @@ GET    /api/quiz/summary/{user_id} # Get user's score summary & percentage
 cd backend
 pytest -v
 ```
-The test suite includes 22 tests covering:
-- Health check database connectivity
-- User registration, duplicate validation, and secure password hashing
-- Authentication, JWT issuance, `/me` profile, and expired/invalid token handling
-- Progress persistence and IDOR protection
-- Quiz questions sanitation, answer validation, score calculation, and seed idempotency
+The suite covers health checks, registration and login, JWT handling, progress and quiz
+persistence, IDOR protection, input validation and seed idempotency.
 
-### Build Frontend
+By default it runs on in-memory SQLite and skips the concurrency tests, which need a real
+PostgreSQL. To run everything, point `TEST_DATABASE_URL` at a **disposable** database
+(the suite drops all tables):
+```bash
+docker compose exec postgres createdb -U threads threads_test
+TEST_DATABASE_URL=postgresql+asyncpg://threads:threads123@localhost:5432/threads_test pytest -v
+```
+
+### Lint, Test and Build Frontend
 ```bash
 cd frontend
+npm run lint
+npm test
 npm run build
 ```
 
 ### Continuous Integration (CI)
-A GitHub Actions workflow is located at [`.github/workflows/ci.yml`](.github/workflows/ci.yml), automatically triggering on pushes and pull requests to `main`:
-- Spins up PostgreSQL 17 service container
-- Runs complete Python backend pytest suite
-- Validates frontend dependencies and production build
+A GitHub Actions workflow is located at [`.github/workflows/ci.yml`](.github/workflows/ci.yml), automatically triggering on pushes to `main` and on every pull request:
+- Applies the migrations to PostgreSQL 17 and checks that they match the models
+- Runs the backend suite against PostgreSQL, including the concurrency tests
+- Lints, tests and builds the frontend from the lockfile
 
 ---
 
@@ -208,7 +215,8 @@ A GitHub Actions workflow is located at [`.github/workflows/ci.yml`](.github/wor
 - [x] Core ThreadCanvas animation system
 - [x] Interactive Visual Timeline simulation
 - [x] Split Terminal with Shiki syntax highlighting
-- [x] Dynamic Quiz stored in PostgreSQL 17 with instant feedback
+- [x] Quiz with instant feedback, results stored in PostgreSQL 17
+- [ ] Load quiz questions from the API instead of the local copy
 - [x] User authentication (JWT + bcrypt + protected endpoints)
 - [x] Automated test suite & GitHub Actions CI pipeline
 - [ ] Progress tracking dashboard

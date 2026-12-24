@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+const REPO_URL = 'https://github.com/Lucas-Casa-Mausa/THREADS'
 
 export default function Footer() {
   const currentYear = new Date().getFullYear()
@@ -31,10 +31,8 @@ export default function Footer() {
           <div>
             <h4 className="font-semibold mb-4">Resources</h4>
             <ul className="space-y-2 text-sm text-gray-400">
-              <li><a href="https://github.com/yourusername/threads" target="_blank" rel="noopener noreferrer" className="hover:text-thread-cyan transition-colors">GitHub</a></li>
-              <li><a href="#" className="hover:text-thread-cyan transition-colors">Documentation</a></li>
-              <li><a href="#" className="hover:text-thread-cyan transition-colors">API Reference</a></li>
-              <li><a href="#" className="hover:text-thread-cyan transition-colors">Contributing</a></li>
+              <li><a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="hover:text-thread-cyan transition-colors">GitHub</a></li>
+              <li><a href={`${REPO_URL}/blob/main/README.md`} target="_blank" rel="noopener noreferrer" className="hover:text-thread-cyan transition-colors">Documentation</a></li>
             </ul>
           </div>
         </div>
@@ -45,9 +43,7 @@ export default function Footer() {
             © {currentYear} THREADS. Built with ❤️ and ☕
           </p>
           <div className="flex items-center space-x-6 mt-4 md:mt-0 text-sm text-gray-500">
-            <a href="#" className="hover:text-thread-cyan transition-colors">Privacy</a>
-            <a href="#" className="hover:text-thread-cyan transition-colors">Terms</a>
-            <a href="#" className="hover:text-thread-cyan transition-colors">MIT License</a>
+            <a href={`${REPO_URL}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer" className="hover:text-thread-cyan transition-colors">MIT License</a>
           </div>
         </div>
       </div>

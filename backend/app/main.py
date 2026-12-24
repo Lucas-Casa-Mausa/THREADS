@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, status
 from fastapi.responses import JSONResponse
@@ -13,6 +14,8 @@ from app.db.session import get_db, AsyncSessionLocal
 from app.db.seed import seed_quiz_questions
 from app.api.routes import users, progress, quiz
 
+logger = logging.getLogger(__name__)
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan context for startup and shutdown events."""
@@ -20,7 +23,8 @@ async def lifespan(app: FastAPI):
         async with AsyncSessionLocal() as session:
             await seed_quiz_questions(session)
     except Exception:
-        pass
+        # Keep the API starting: /health reports the database state.
+        logger.exception("Failed to seed quiz questions, starting without them")
     yield
 
 app = FastAPI(

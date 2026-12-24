@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import TimelineTrack from './TimelineTrack'
 import Button from '../ui/Button'
 import Badge from '../ui/Badge'
+import { useProgressStore } from '../../store/progressStore'
 
 const ExecutionState = {
   IDLE: 'idle',
@@ -19,6 +20,7 @@ const initialTasks = [
 ]
 
 export default function VisualTimeline() {
+  const markComplete = useProgressStore((s) => s.markComplete)
   const [mode, setMode] = useState('sequential')
   const [isRunning, setIsRunning] = useState(false)
   const [sequentialTasks, setSequentialTasks] = useState(initialTasks)
@@ -110,10 +112,11 @@ export default function VisualTimeline() {
 
   const handleRun = () => {
     reset()
-    setTimeout(() => {
-      if (mode === 'sequential') runSequential()
-      else if (mode === 'concurrent') runConcurrent()
-      else if (mode === 'parallel') runParallel()
+    setTimeout(async () => {
+      if (mode === 'sequential') await runSequential()
+      else if (mode === 'concurrent') await runConcurrent()
+      else if (mode === 'parallel') await runParallel()
+      markComplete('timeline')
     }, 100)
   }
 
@@ -138,10 +141,11 @@ export default function VisualTimeline() {
         </motion.div>
 
         {/* Mode Selector */}
-        <div className="flex items-center justify-center space-x-4 mb-12">
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-4 mb-12">
           {['sequential', 'concurrent', 'parallel'].map((m) => (
             <Button
               key={m}
+              className="max-sm:px-3 max-sm:text-sm"
               variant={mode === m ? 'primary' : 'outline'}
               onClick={() => setMode(m)}
               disabled={isRunning}
@@ -153,7 +157,7 @@ export default function VisualTimeline() {
 
         {/* Timeline Tracks */}
         <motion.div 
-          className="bg-dark-bg border border-dark-border rounded-2xl p-8 mb-8"
+          className="bg-dark-bg border border-dark-border rounded-2xl p-4 sm:p-8 mb-8"
           layout
         >
           <AnimatePresence mode="wait">
@@ -205,7 +209,7 @@ export default function VisualTimeline() {
         </motion.div>
 
         {/* Controls */}
-        <div className="flex items-center justify-center space-x-4">
+        <div className="flex flex-wrap items-center justify-center gap-4">
           <Button 
             variant="primary" 
             size="lg"

@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 
 const ExecutionState = {
   IDLE: 'idle',
@@ -19,6 +19,8 @@ export default function TimelineTrack({
   tasks, 
   type = 'sequential' 
 }) {
+  const reduceMotion = useReducedMotion()
+
   return (
     <div className="space-y-3">
       {/* Track Header */}
@@ -41,8 +43,8 @@ export default function TimelineTrack({
             <div className="flex items-center space-x-3">
               {/* State Indicator */}
               <motion.div
-                className={`w-3 h-3 rounded-full ${stateColors[task.state]}`}
-                animate={task.state === ExecutionState.RUNNING ? {
+                className={`shrink-0 w-3 h-3 rounded-full ${stateColors[task.state]}`}
+                animate={task.state === ExecutionState.RUNNING && !reduceMotion ? {
                   scale: [1, 1.3, 1],
                   opacity: [1, 0.6, 1],
                 } : {}}
@@ -54,8 +56,8 @@ export default function TimelineTrack({
               />
               
               {/* Task Name */}
-              <div className="flex-1 flex items-center justify-between bg-dark-surface border border-dark-border rounded-lg px-4 py-2">
-                <span className="text-sm font-mono">{task.name}</span>
+              <div className="flex-1 min-w-0 flex items-center justify-between bg-dark-surface border border-dark-border rounded-lg px-4 py-2">
+                <span className="text-sm font-mono whitespace-nowrap">{task.name}</span>
                 
                 {/* Progress Bar */}
                 <div className="ml-4 w-32 h-2 bg-dark-bg rounded-full overflow-hidden">

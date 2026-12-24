@@ -7,7 +7,8 @@ export default function Button({
   className = '', 
   ...props 
 }) {
-  const baseStyles = 'font-medium rounded-lg transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed'
+  const Component = props.href ? motion.a : motion.button
+  const baseStyles = 'inline-block font-medium rounded-lg transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed'
   
   const variants = {
     primary: 'bg-thread-cyan/10 hover:bg-thread-cyan/20 text-thread-cyan border border-thread-cyan/20',
@@ -23,13 +24,13 @@ export default function Button({
   }
   
   return (
-    <motion.button
+    <Component
       className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${className}`}
       whileHover={{ scale: 1.02 }}
       whileTap={{ scale: 0.98 }}
       {...props}
     >
       {children}
-    </motion.button>
+    </Component>
   )
 }

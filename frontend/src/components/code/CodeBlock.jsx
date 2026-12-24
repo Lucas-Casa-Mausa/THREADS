@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react'
 import DOMPurify from 'dompurify'
 import { codeToHtml } from 'shiki'
 
-// Shiki output is structurally limited (pre/code/span + class/style), but we
+// Shiki output is structurally limited (pre/code/span + class/style/tabindex), but we
 // run it through DOMPurify so any future highlighter regression cannot
 // introduce <script>, event handlers, or javascript: URLs into the DOM.
 const SHIKI_PURIFY_CONFIG = {
   ALLOWED_TAGS: ['pre', 'code', 'span', 'br'],
-  ALLOWED_ATTR: ['class', 'style'],
+  ALLOWED_ATTR: ['class', 'style', 'tabindex'],
 }
 
 const escapeHtml = (s) =>
@@ -42,7 +42,7 @@ export default function CodeBlock({ code, language = 'python', className = '' })
 
   if (isLoading) {
     return (
-      <div className={`bg-dark-surface rounded-lg p-4 animate-pulse ${className}`}>
+      <div className={`bg-dark-surface rounded-lg p-4 animate-pulse motion-reduce:animate-none ${className}`}>
         <div className="h-48 bg-dark-border/50 rounded" />
       </div>
     )
@@ -50,7 +50,7 @@ export default function CodeBlock({ code, language = 'python', className = '' })
 
   return (
     <div 
-      className={`bg-[#0d1117] rounded-lg overflow-hidden border border-dark-border ${className}`}
+      className={`bg-[#0d1117] rounded-lg overflow-hidden border border-dark-border text-sm [&_pre]:p-4 [&_pre]:overflow-x-auto [&_pre]:-outline-offset-2 ${className}`}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   )

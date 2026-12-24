@@ -1,7 +1,9 @@
+import logging
 import pytest
 from httpx import AsyncClient, ASGITransport
 from fastapi import status
 from unittest.mock import AsyncMock
+from app import main
 from app.main import app
 from app.db.session import get_db
 
@@ -40,3 +42,19 @@ async def test_health_check_unhealthy():
             assert data["database"] == "disconnected"
     finally:
         app.dependency_overrides.clear()
+
+async def test_seed_failure_is_logged_and_app_starts(monkeypatch, caplog):
+    """Test that a failing seed is logged with its traceback without blocking startup."""
+    async def failing_seed(session):
+        raise RuntimeError("seed exploded")
+
+    monkeypatch.setattr(main, "seed_quiz_questions", failing_seed)
+
+    started = False
+    with caplog.at_level(logging.ERROR):
+        async with main.lifespan(app):
+            started = True
+
+    assert started
+    assert "seed exploded" in caplog.text
+    assert "Traceback" in caplog.text

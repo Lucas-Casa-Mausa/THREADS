@@ -5,9 +5,14 @@ import { useUserStore } from '../../store/userStore'
 
 const PASSWORD_RULE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,128}$/
 
+const API_ERRORS = {
+  'Incorrect email or password': 'E-mail ou senha incorretos.',
+  'Email already registered': 'Este e-mail já está cadastrado.',
+}
+
 function extractApiError(err) {
   const detail = err?.response?.data?.detail
-  if (typeof detail === 'string') return detail
+  if (typeof detail === 'string') return API_ERRORS[detail] || detail
   if (Array.isArray(detail) && detail[0]?.msg) return detail[0].msg
   if (err?.response?.status === 429) return 'Muitas tentativas. Tente novamente em instantes.'
   return 'Erro inesperado. Tente novamente.'
@@ -70,10 +75,8 @@ export default function AuthModal({ open, mode = 'login', onClose, onSwitchMode 
       }
       const { data: tokenData } = await authAPI.login({ email, password })
       const token = tokenData.access_token
-      // Persist token first so the /me request is authenticated by the
-      // axios interceptor.
-      localStorage.setItem('access_token', token)
-      const { data: me } = await authAPI.me()
+      // The token is only stored by login(), once /me has succeeded.
+      const { data: me } = await authAPI.me(token)
       login(me, token)
       onClose()
     } catch (err) {

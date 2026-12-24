@@ -1,12 +1,39 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { useUserStore } from '../../store/userStore'
 import AuthModal from '../auth/AuthModal'
 
+const sectionLinks = [
+  { href: '#hero', label: 'Concepts', hover: 'hover:text-thread-cyan' },
+  { href: '#timeline', label: 'Timeline', hover: 'hover:text-thread-green' },
+  { href: '#code', label: 'Examples', hover: 'hover:text-thread-coral' },
+  { href: '#quiz', label: 'Quiz', hover: 'hover:text-thread-yellow' },
+]
+
 export default function Navbar() {
   const { isAuthenticated, user, logout } = useUserStore()
   const [authMode, setAuthMode] = useState(null) // 'login' | 'register' | null
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuButtonRef = useRef(null)
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return
+      setMenuOpen(false)
+      menuButtonRef.current?.focus()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menuOpen])
+
+  const loginFromMenu = () => {
+    // The menu item is about to disappear, so leave focus on the menu button
+    menuButtonRef.current?.focus()
+    setMenuOpen(false)
+    setAuthMode('login')
+  }
 
   return (
     <>
@@ -25,22 +52,15 @@ export default function Navbar() {
 
             {/* Navigation Links */}
             <div className="hidden md:flex items-center space-x-8">
-              <a href="#hero" className="text-sm hover:text-thread-cyan transition-colors">
-                Concepts
-              </a>
-              <a href="#timeline" className="text-sm hover:text-thread-green transition-colors">
-                Timeline
-              </a>
-              <a href="#code" className="text-sm hover:text-thread-coral transition-colors">
-                Examples
-              </a>
-              <a href="#quiz" className="text-sm hover:text-thread-yellow transition-colors">
-                Quiz
-              </a>
+              {sectionLinks.map(({ href, label, hover }) => (
+                <a key={href} href={href} className={`text-sm ${hover} transition-colors`}>
+                  {label}
+                </a>
+              ))}
             </div>
 
-            {/* Auth Buttons */}
-            <div className="flex items-center space-x-4">
+            {/* Auth Buttons + Mobile Menu Toggle */}
+            <div className="flex items-center gap-3 sm:gap-4">
               {isAuthenticated ? (
                 <>
                   <span className="hidden sm:inline text-sm text-gray-400">
@@ -57,7 +77,7 @@ export default function Navbar() {
                 <>
                   <button
                     onClick={() => setAuthMode('login')}
-                    className="text-sm text-gray-400 hover:text-white transition-colors"
+                    className="hidden sm:inline-block text-sm text-gray-400 hover:text-white transition-colors"
                   >
                     Login
                   </button>
@@ -69,8 +89,53 @@ export default function Navbar() {
                   </button>
                 </>
               )}
+              <button
+                ref={menuButtonRef}
+                type="button"
+                onClick={() => setMenuOpen((isOpen) => !isOpen)}
+                aria-expanded={menuOpen}
+                aria-controls="mobile-menu"
+                aria-label="Menu"
+                className="md:hidden p-2 -mr-2 rounded-lg text-gray-400 hover:text-white transition-colors"
+              >
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d={menuOpen ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16'}
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </button>
             </div>
           </div>
+        </div>
+
+        {/* Mobile Menu */}
+        <div
+          id="mobile-menu"
+          hidden={!menuOpen}
+          className="md:hidden border-t border-dark-border px-6 py-2"
+        >
+          {sectionLinks.map(({ href, label, hover }) => (
+            <a
+              key={href}
+              href={href}
+              onClick={() => setMenuOpen(false)}
+              className={`block py-3 ${hover} transition-colors`}
+            >
+              {label}
+            </a>
+          ))}
+          {!isAuthenticated && (
+            <button
+              type="button"
+              onClick={loginFromMenu}
+              className="sm:hidden block w-full py-3 text-left text-gray-400 hover:text-white transition-colors"
+            >
+              Login
+            </button>
+          )}
         </div>
       </motion.nav>
 
