@@ -3,6 +3,11 @@ import { useQuiz } from '../../hooks/useQuiz'
 import { sectionLabel } from '../../lib/constants'
 import Badge from '../ui/Badge'
 
+const SUBMIT_ERRORS = {
+  network: 'Não foi possível verificar a resposta. Confira sua conexão e responda de novo.',
+  limit: 'Muitas respostas em pouco tempo. Espere um minuto e responda de novo.',
+}
+
 const optionStyle = ({ isSelected, isCorrect, isWrong, isLocked }) => {
   if (isCorrect) return 'border-thread-green bg-thread-green/10 text-thread-green'
   if (isWrong) return 'border-thread-coral bg-thread-coral/10 text-thread-coral'
@@ -18,7 +23,7 @@ export default function QuizQuestion() {
     results,
     currentQuestion,
     isSubmitting,
-    submitFailed,
+    submitError,
     selectAnswer,
     submitAnswer,
     getCurrentFeedback
@@ -86,9 +91,9 @@ export default function QuizQuestion() {
 
       {/* Feedback */}
       <div aria-live="polite">
-        {submitFailed && (
+        {submitError && (
           <p className="mt-4 text-sm text-thread-coral">
-            Não foi possível verificar a resposta. Confira sua conexão e responda de novo.
+            {SUBMIT_ERRORS[submitError]}
           </p>
         )}
         {feedback && (

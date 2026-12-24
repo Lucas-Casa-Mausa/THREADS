@@ -88,12 +88,18 @@ describe('useQuiz', () => {
   it('keeps the answer and lets the user retry when the check fails', async () => {
     api.submitAnswer.mockRejectedValueOnce(new Error('offline'))
     await answer()
-    expect(quiz().submitFailed).toBe(true)
+    expect(quiz().submitError).toBe('network')
     expect(quiz().isSubmitted()).toBe(false)
 
     await quiz().submitAnswer()
-    expect(quiz().submitFailed).toBe(false)
+    expect(quiz().submitError).toBe(null)
     expect(quiz().getScore()).toBe(1)
+  })
+
+  it('tells the rate limit apart from a connection problem', async () => {
+    api.submitAnswer.mockRejectedValueOnce({ response: { status: 429 } })
+    await answer()
+    expect(quiz().submitError).toBe('limit')
   })
 
   it('checks the answer as a guest when the session has expired', async () => {

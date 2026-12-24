@@ -194,3 +194,10 @@ async def test_submit_rejects_text_the_database_cannot_store(client: AsyncClient
         headers={"Content-Type": "application/json"},
     )
     assert response.status_code == 422
+
+async def test_submit_is_rate_limited(client: AsyncClient):
+    """Test that a script can't flood the only write route open to guests."""
+    answer = {"question_id": "q1", "selected": "b"}
+    codes = [(await client.post("/api/quiz/submit", json=answer)).status_code for _ in range(121)]
+    assert set(codes[:120]) == {status.HTTP_200_OK}
+    assert codes[120] == status.HTTP_429_TOO_MANY_REQUESTS
