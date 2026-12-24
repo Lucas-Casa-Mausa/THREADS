@@ -124,3 +124,18 @@ async def test_get_me_expired_token(client: AsyncClient, test_user):
     headers = {"Authorization": f"Bearer {expired_token}"}
     response = await client.get("/api/auth/me", headers=headers)
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+async def test_email_ignores_case(client: AsyncClient):
+    """Test that the same address in another case is the same account."""
+    payload = {"email": "Ana@Example.com", "username": "ana", "password": "SecurePassword123"}
+    response = await client.post("/api/auth/register", json=payload)
+    assert response.status_code == status.HTTP_201_CREATED
+    assert response.json()["email"] == "ana@example.com"
+
+    response = await client.post("/api/auth/register", json={**payload, "email": "ana@example.com"})
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+    response = await client.post(
+        "/api/auth/login", json={"email": "ANA@example.com", "password": payload["password"]}
+    )
+    assert response.status_code == status.HTTP_200_OK
