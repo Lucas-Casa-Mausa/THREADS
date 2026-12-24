@@ -4,6 +4,7 @@ import Navbar from '../components/layout/Navbar'
 import Footer from '../components/layout/Footer'
 import HeroSection from '../components/hero/HeroSection'
 import VisualTimeline from '../components/timeline/VisualTimeline'
+import RaceLab from '../components/race/RaceLab'
 import SplitTerminal from '../components/code/SplitTerminal'
 import QuizSection from '../components/quiz/QuizSection'
 
@@ -20,6 +21,7 @@ export default function Home() {
       <main className="pt-20">
         <HeroSection />
         <VisualTimeline />
+        <RaceLab />
         <SplitTerminal />
         <QuizSection />
       </main>

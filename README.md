@@ -34,9 +34,14 @@
 - Color-coded threads representing different execution paths
 
 ### 📈 Visual Timeline
-- Interactive comparison: Sequential vs Concurrent vs Parallel
-- Animated state transitions (`isRunning`, `isBlocked`, `isComplete`)
-- Real-time progress bars synced with visual elements
+- Deterministic scheduler simulation: Sequential vs Concurrent vs Parallel
+- I/O-bound and CPU-bound workloads, showing when one core is enough and when more cores pay off
+- Running, blocked and waiting states per task, what each core is doing, and total times side by side
+
+### 🏁 Race Condition Lab
+- You are the scheduler: step two threads one instruction at a time and lose an update
+- Turn on a lock and try to break it again, or run 1,000 random orders
+- Runnable Python program for each case
 
 ### 💻 Split Terminal
 - Dual panes showing code execution side-by-side

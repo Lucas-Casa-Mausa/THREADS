@@ -22,6 +22,7 @@ export default function Footer() {
             <ul className="space-y-2 text-sm text-gray-400">
               <li><a href="#hero" className="hover:text-thread-cyan transition-colors">Concepts</a></li>
               <li><a href="#timeline" className="hover:text-thread-green transition-colors">Timeline</a></li>
+              <li><a href="#race" className="hover:text-thread-coral transition-colors">Race Condition</a></li>
               <li><a href="#code" className="hover:text-thread-coral transition-colors">Code Examples</a></li>
               <li><a href="#quiz" className="hover:text-thread-yellow transition-colors">Take Quiz</a></li>
             </ul>
