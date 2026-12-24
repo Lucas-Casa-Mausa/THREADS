@@ -7,14 +7,15 @@ export default function QuizQuestion() {
     questions,
     answers,
     currentQuestion,
-    showFeedback,
     selectAnswer,
     submitAnswer,
+    isSubmitted,
     getCurrentFeedback
   } = useQuiz()
 
   const question = questions[currentQuestion]
   const selectedAnswer = answers[question.id]
+  const showFeedback = isSubmitted()
   const feedback = getCurrentFeedback()
 
   return (
