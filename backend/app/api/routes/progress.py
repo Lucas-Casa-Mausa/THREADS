@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from typing import List
 from uuid import UUID
 from app.db.session import get_db
@@ -37,31 +38,34 @@ async def create_or_update_progress(
 ):
     """Mark a section as complete for the authenticated user."""
 
-    # Check if progress already exists
-    result = await db.execute(
-        select(Progress).where(
-            Progress.user_id == current_user.id,
-            Progress.section == progress_data.section
+    # Read the id up front: a rollback expires current_user, and reloading it lazily
+    # is not possible in async code.
+    user_id = current_user.id
+    query = select(Progress).where(
+        Progress.user_id == user_id,
+        Progress.section == progress_data.section
+    )
+
+    result = await db.execute(query)
+    progress = result.scalar_one_or_none()
+
+    if not progress:
+        progress = Progress(
+            user_id=user_id,
+            section=progress_data.section,
+            completed=progress_data.completed
         )
-    )
-    existing = result.scalar_one_or_none()
+        db.add(progress)
+        try:
+            await db.commit()
+        except IntegrityError:
+            # A concurrent request created the row (uq_user_section): update that one.
+            await db.rollback()
+            result = await db.execute(query)
+            progress = result.scalar_one()
 
-    if existing:
-        # Update existing
-        existing.completed = progress_data.completed
-        await db.commit()
-        await db.refresh(existing)
-        return existing
-
-    # Create new
-    new_progress = Progress(
-        user_id=current_user.id,
-        section=progress_data.section,
-        completed=progress_data.completed
-    )
-
-    db.add(new_progress)
+    progress.completed = progress_data.completed
     await db.commit()
-    await db.refresh(new_progress)
+    await db.refresh(progress)
 
-    return new_progress
+    return progress

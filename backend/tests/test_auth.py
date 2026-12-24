@@ -1,7 +1,10 @@
+import asyncio
 import pytest
 from httpx import AsyncClient
 from fastapi import status
+from sqlalchemy import select, func
 from app.core.security import create_access_token
+from app.db.models.user import User
 from datetime import timedelta
 
 async def test_register_user_success(client: AsyncClient):
@@ -29,6 +32,26 @@ async def test_register_duplicate_email(client: AsyncClient, test_user):
     response = await client.post("/api/auth/register", json=payload)
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert "Email already registered" in response.json()["detail"]
+
+async def test_register_concurrent_same_email(concurrent_client: AsyncClient, db_session):
+    """Test that simultaneous registrations of one email create a single user."""
+    payload = {
+        "email": "race@example.com",
+        "username": "racer",
+        "password": "SecurePassword123"
+    }
+    responses = await asyncio.gather(
+        *(concurrent_client.post("/api/auth/register", json=payload) for _ in range(5))
+    )
+    assert sorted(r.status_code for r in responses) == [201, 400, 400, 400, 400]
+    for r in responses:
+        if r.status_code == status.HTTP_400_BAD_REQUEST:
+            assert r.json()["detail"] == "Email already registered"
+
+    count = await db_session.scalar(
+        select(func.count(User.id)).where(User.email == payload["email"])
+    )
+    assert count == 1
 
 async def test_register_weak_password(client: AsyncClient):
     """Test that registering with password lacking uppercase/numbers returns 422."""

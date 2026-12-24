@@ -47,6 +47,24 @@ async def test_submit_quiz_answer_incorrect(client: AsyncClient, test_user: User
     assert data["correct_answer"] == "b"
     assert "Quase!" in data["message"]
 
+@pytest.mark.parametrize(
+    "payload, expected_status",
+    [
+        ({"question_id": "nope", "selected": "a"}, status.HTTP_404_NOT_FOUND),
+        ({"question_id": "q1", "selected": "z"}, 422),
+        ({"question_id": "q1", "selected": ""}, 422),
+    ],
+)
+async def test_submit_invalid_answer_stores_nothing(
+    client: AsyncClient, test_user: User, auth_headers: dict, payload: dict, expected_status: int
+):
+    """Test that an unknown question or option is rejected without storing a result."""
+    response = await client.post("/api/quiz/submit", json=payload, headers=auth_headers)
+    assert response.status_code == expected_status
+
+    res_results = await client.get(f"/api/quiz/results/{test_user.id}", headers=auth_headers)
+    assert res_results.json() == []
+
 async def test_quiz_results_and_summary(client: AsyncClient, test_user: User, auth_headers: dict):
     """Test fetching quiz results history and score summary."""
     # Submit 3 answers: 2 correct, 1 wrong

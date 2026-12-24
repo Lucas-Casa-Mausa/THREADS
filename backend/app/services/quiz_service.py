@@ -22,13 +22,8 @@ async def get_question_by_id(db: AsyncSession, question_id: str) -> Optional[Qui
     result = await db.execute(select(QuizQuestion).where(QuizQuestion.id == question_id))
     return result.scalar_one_or_none()
 
-async def check_answer(db: AsyncSession, question_id: str, selected: str) -> Dict:
-    """Check if the selected answer is correct against database."""
-    question = await get_question_by_id(db, question_id)
-    
-    if not question:
-        return {"is_correct": False, "message": "Question not found", "score": 0, "correct_answer": ""}
-    
+def check_answer(question: QuizQuestion, selected: str) -> Dict:
+    """Check if the selected answer is correct for the given question."""
     is_correct = selected == question.correct
     feedback_dict = question.feedback if isinstance(question.feedback, dict) else {}
     

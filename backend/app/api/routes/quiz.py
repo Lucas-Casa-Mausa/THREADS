@@ -13,7 +13,7 @@ from app.schemas.quiz import (
     QuizResultResponse,
     QuizSummary
 )
-from app.services.quiz_service import get_questions, check_answer
+from app.services.quiz_service import get_questions, get_question_by_id, check_answer
 from app.api.deps import get_current_user
 
 router = APIRouter(prefix="/quiz", tags=["quiz"])
@@ -31,8 +31,20 @@ async def submit_quiz_answer(
 ):
     """Submit a quiz answer for the authenticated user and get immediate feedback."""
 
-    # Check answer from database
-    result = await check_answer(db, submission.question_id, submission.selected)
+    question = await get_question_by_id(db, submission.question_id)
+    if not question:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Question not found",
+        )
+    if submission.selected not in {option["id"] for option in question.options}:
+        # Literal code: the starlette constant for 422 was renamed between versions.
+        raise HTTPException(
+            status_code=422,
+            detail="Selected option does not belong to this question",
+        )
+
+    result = check_answer(question, submission.selected)
 
     # Always bind the result to the authenticated user — never trust submission.user_id.
     quiz_result = QuizResult(

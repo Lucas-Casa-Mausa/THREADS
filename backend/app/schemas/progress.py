@@ -1,3 +1,4 @@
+from typing import Literal
 from pydantic import BaseModel
 from uuid import UUID
 from datetime import datetime
@@ -7,7 +8,8 @@ class ProgressBase(BaseModel):
     completed: bool = False
 
 class ProgressCreate(ProgressBase):
-    pass
+    # Only input is restricted: older rows may hold other values and must stay readable.
+    section: Literal["hero", "timeline", "code", "quiz"]
 
 class ProgressUpdate(BaseModel):
     completed: bool

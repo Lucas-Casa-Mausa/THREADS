@@ -1,7 +1,10 @@
+import asyncio
 import pytest
 from httpx import AsyncClient
 from fastapi import status
+from sqlalchemy import select
 import uuid
+from app.db.models.progress import Progress
 from app.db.models.user import User
 from app.core.security import get_password_hash, create_access_token
 
@@ -53,3 +56,55 @@ async def test_progress_idor_protection(client: AsyncClient, test_user: User, au
     response = await client.get(f"/api/progress/{other_user.id}", headers=auth_headers)
     assert response.status_code == status.HTTP_403_FORBIDDEN
     assert "Cannot access another user's progress" in response.json()["detail"]
+
+@pytest.mark.parametrize("section", ["hero", "timeline", "code", "quiz"])
+async def test_progress_accepts_known_sections(client: AsyncClient, auth_headers: dict, section: str):
+    """Test that every section the frontend sends is accepted."""
+    payload = {"section": section, "completed": True}
+    response = await client.post("/api/progress/", json=payload, headers=auth_headers)
+    assert response.status_code == status.HTTP_201_CREATED
+    assert response.json()["section"] == section
+
+@pytest.mark.parametrize("section", ["unknown", "", "HERO", " hero"])
+async def test_progress_rejects_unknown_section(
+    client: AsyncClient, test_user: User, auth_headers: dict, section: str
+):
+    """Test that an unknown section returns 422 and stores nothing."""
+    payload = {"section": section, "completed": True}
+    response = await client.post("/api/progress/", json=payload, headers=auth_headers)
+    assert response.status_code == 422
+
+    res_get = await client.get(f"/api/progress/{test_user.id}", headers=auth_headers)
+    assert res_get.json() == []
+
+async def test_get_progress_with_legacy_section(
+    client: AsyncClient, test_user: User, auth_headers: dict, db_session
+):
+    """Test that rows stored before section validation existed can still be read."""
+    db_session.add(Progress(user_id=test_user.id, section="legacy", completed=True))
+    await db_session.commit()
+
+    response = await client.get(f"/api/progress/{test_user.id}", headers=auth_headers)
+    assert response.status_code == status.HTTP_200_OK
+    assert [p["section"] for p in response.json()] == ["legacy"]
+
+async def test_progress_concurrent_same_section(
+    concurrent_client: AsyncClient, test_user: User, auth_headers: dict, db_session
+):
+    """Test that simultaneous posts for one section all succeed on a single row."""
+    payload = {"section": "hero", "completed": True}
+    responses = await asyncio.gather(
+        *(
+            concurrent_client.post("/api/progress/", json=payload, headers=auth_headers)
+            for _ in range(8)
+        )
+    )
+    assert [r.status_code for r in responses] == [status.HTTP_201_CREATED] * 8
+    assert len({r.json()["id"] for r in responses}) == 1
+
+    result = await db_session.execute(
+        select(Progress).where(Progress.user_id == test_user.id)
+    )
+    rows = result.scalars().all()
+    assert len(rows) == 1
+    assert rows[0].completed is True
