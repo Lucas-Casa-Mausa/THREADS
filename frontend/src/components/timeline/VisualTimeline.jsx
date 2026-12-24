@@ -15,7 +15,8 @@ const STATES = {
     label: 'Bloqueada em I/O',
     className: 'bg-[repeating-linear-gradient(45deg,var(--color-thread-coral)_0_4px,transparent_4px_9px)]',
   },
-  ready: { label: 'Esperando o núcleo', className: 'bg-gray-700/60' },
+  // Not "o núcleo": in sequential mode it may be idle, and they still wait
+  ready: { label: 'Esperando a vez', className: 'bg-gray-700/60' },
 }
 
 const INSIGHTS = {

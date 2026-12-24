@@ -137,7 +137,7 @@ pip install -r requirements.txt
 
 # Configure environment (the API refuses to start with the placeholder key)
 cp .env.example .env
-sed -i "s/^SECRET_KEY=.*/SECRET_KEY=$(openssl rand -hex 32)/" .env
+sed -i.bak "s/^SECRET_KEY=.*/SECRET_KEY=$(openssl rand -hex 32)/" .env && rm .env.bak
 
 # Run database migrations
 alembic upgrade head
@@ -145,6 +145,11 @@ alembic upgrade head
 # Start API server
 uvicorn app.main:app --reload  # Runs on http://localhost:8000
 ```
+
+> **Behind a reverse proxy**, tell uvicorn which address to trust, or the rate limits treat all
+> visitors as a single one: `FORWARDED_ALLOW_IPS=<proxy IP> uvicorn app.main:app`. It is not needed
+> when the proxy runs on the same host. Set it in the environment of the process, not in
+> `backend/.env`: uvicorn doesn't read that file, and the API refuses to start with unknown settings.
 
 ### 4️⃣ Frontend Setup
 ```bash
@@ -213,7 +218,7 @@ npm run build
 ```
 
 ### Continuous Integration (CI)
-A GitHub Actions workflow is located at [`.github/workflows/ci.yml`](.github/workflows/ci.yml), automatically triggering on pushes and pull requests to `main`:
+A GitHub Actions workflow is located at [`.github/workflows/ci.yml`](.github/workflows/ci.yml), automatically triggering on pushes to `main` and on every pull request:
 - Applies the migrations to PostgreSQL 17 and checks that they match the models
 - Runs the backend suite against PostgreSQL, including the concurrency tests
 - Lints, tests and builds the frontend from the lockfile
