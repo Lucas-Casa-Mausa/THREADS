@@ -1,21 +1,31 @@
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { useQuiz } from '../../hooks/useQuiz'
+import { sectionLabel } from '../../lib/constants'
 import Badge from '../ui/Badge'
+
+const optionStyle = ({ isSelected, isCorrect, isWrong, isLocked }) => {
+  if (isCorrect) return 'border-thread-green bg-thread-green/10 text-thread-green'
+  if (isWrong) return 'border-thread-coral bg-thread-coral/10 text-thread-coral'
+  if (isLocked) return 'border-dark-border bg-dark-bg text-gray-500'
+  if (isSelected) return 'border-thread-yellow bg-thread-yellow/10 text-white'
+  return 'border-dark-border bg-dark-bg text-white hover:border-thread-yellow/40 hover:bg-dark-surface'
+}
 
 export default function QuizQuestion() {
   const {
     questions,
     answers,
+    results,
     currentQuestion,
+    isSubmitting,
+    submitFailed,
     selectAnswer,
     submitAnswer,
-    isSubmitted,
     getCurrentFeedback
   } = useQuiz()
 
   const question = questions[currentQuestion]
   const selectedAnswer = answers[question.id]
-  const showFeedback = isSubmitted()
   const feedback = getCurrentFeedback()
 
   return (
@@ -23,21 +33,20 @@ export default function QuizQuestion() {
       key={question.id}
       initial={{ opacity: 0, x: 20 }}
       animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: -20 }}
-      className="bg-dark-surface border border-dark-border rounded-2xl p-8"
+      className="bg-dark-surface border border-dark-border rounded-2xl p-5 sm:p-8"
     >
       {/* Question Header */}
       <div className="flex items-center justify-between mb-6">
         <Badge variant="yellow">
-          Question {currentQuestion + 1} of {questions.length}
+          Pergunta {currentQuestion + 1} de {questions.length}
         </Badge>
         <span className="text-sm text-gray-500">
-          {Object.keys(answers).length}/{questions.length} answered
+          {Object.keys(results).length}/{questions.length} respondidas
         </span>
       </div>
 
       {/* Question Text */}
-      <h3 className="text-2xl font-bold mb-8 text-white">
+      <h3 className="text-xl sm:text-2xl font-bold mb-8 text-white">
         {question.question}
       </h3>
 
@@ -45,91 +54,63 @@ export default function QuizQuestion() {
       <div className="space-y-3 mb-6">
         {question.options.map((option) => {
           const isSelected = selectedAnswer === option.id
-          const isCorrect = option.id === question.correct
-          const showCorrect = showFeedback && isCorrect
-          const showIncorrect = showFeedback && isSelected && !isCorrect
+          const isCorrect = feedback?.correct_answer === option.id
+          const isWrong = Boolean(feedback) && isSelected && !isCorrect
 
           return (
-            <motion.button
+            <button
               key={option.id}
-              onClick={() => !showFeedback && selectAnswer(question.id, option.id)}
-              disabled={showFeedback}
-              className={`
-                w-full text-left p-4 rounded-xl border-2 transition-all duration-300
-                ${!showFeedback && !isSelected && 'border-dark-border bg-dark-bg hover:border-thread-yellow/40 hover:bg-dark-surface'}
-                ${isSelected && !showFeedback && 'border-thread-yellow bg-thread-yellow/10'}
-                ${showCorrect && 'border-thread-green bg-thread-green/10'}
-                ${showIncorrect && 'border-thread-coral bg-thread-coral/10'}
-                ${showFeedback && 'cursor-not-allowed'}
-              `}
-              whileHover={!showFeedback ? { scale: 1.01 } : {}}
-              whileTap={!showFeedback ? { scale: 0.99 } : {}}
+              onClick={() => selectAnswer(question.id, option.id)}
+              disabled={Boolean(feedback) || isSubmitting}
+              aria-pressed={isSelected}
+              className={`w-full flex items-center justify-between gap-4 text-left p-4 rounded-xl border-2 transition-colors duration-300 disabled:cursor-not-allowed ${optionStyle({ isSelected, isCorrect, isWrong, isLocked: Boolean(feedback) })}`}
             >
-              <div className="flex items-center justify-between">
-                <span className={`
-                  ${showCorrect ? 'text-thread-green' : ''}
-                  ${showIncorrect ? 'text-thread-coral' : ''}
-                  ${!showFeedback ? 'text-white' : ''}
-                `}>
-                  {option.text}
-                </span>
-                
-                {showCorrect && <span className="text-xl">✓</span>}
-                {showIncorrect && <span className="text-xl">✗</span>}
-              </div>
-            </motion.button>
+              {option.text}
+              {isCorrect && <span className="text-xl" role="img" aria-label="resposta certa">✓</span>}
+              {isWrong && <span className="text-xl" role="img" aria-label="sua resposta, errada">✗</span>}
+            </button>
           )
         })}
       </div>
 
       {/* Submit Button */}
-      {!showFeedback && (
-        <motion.button
+      {!feedback && (
+        <button
           onClick={submitAnswer}
-          disabled={!selectedAnswer}
-          className={`
-            w-full py-3 rounded-xl font-semibold transition-all
-            ${selectedAnswer 
-              ? 'bg-thread-yellow/20 text-thread-yellow border border-thread-yellow/40 hover:bg-thread-yellow/30' 
-              : 'bg-dark-border text-gray-600 border border-dark-border cursor-not-allowed'}
-          `}
-          whileHover={selectedAnswer ? { scale: 1.02 } : {}}
-          whileTap={selectedAnswer ? { scale: 0.98 } : {}}
+          disabled={!selectedAnswer || isSubmitting}
+          className="w-full py-3 rounded-xl font-semibold transition-colors border bg-thread-yellow/20 text-thread-yellow border-thread-yellow/40 hover:bg-thread-yellow/30 disabled:bg-dark-border disabled:text-gray-500 disabled:border-dark-border disabled:cursor-not-allowed"
         >
-          Submit Answer
-        </motion.button>
+          {isSubmitting ? 'Verificando...' : 'Responder'}
+        </button>
       )}
 
       {/* Feedback */}
-      <AnimatePresence>
-        {showFeedback && feedback && (
+      <div aria-live="polite">
+        {submitFailed && (
+          <p className="mt-4 text-sm text-thread-coral">
+            Não foi possível verificar a resposta. Confira sua conexão e responda de novo.
+          </p>
+        )}
+        {feedback && (
           <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className={`
-              mt-6 p-4 rounded-xl border-2
-              ${feedback.isCorrect 
-                ? 'bg-thread-green/10 border-thread-green text-thread-green' 
-                : 'bg-thread-coral/10 border-thread-coral text-thread-coral'}
-            `}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={`p-4 rounded-xl border-2 ${feedback.is_correct
+              ? 'bg-thread-green/10 border-thread-green'
+              : 'bg-thread-coral/10 border-thread-coral'}`}
           >
-            <div className="flex items-start space-x-3">
-              <span className="text-2xl">
-                {feedback.isCorrect ? '🎉' : '💡'}
-              </span>
-              <div>
-                <h4 className="font-bold mb-1">
-                  {feedback.isCorrect ? 'Correct!' : 'Not quite!'}
-                </h4>
-                <p className="text-sm opacity-90">
-                  {feedback.message}
-                </p>
-              </div>
-            </div>
+            <h4 className={`font-bold mb-1 ${feedback.is_correct ? 'text-thread-green' : 'text-thread-coral'}`}>
+              {feedback.is_correct ? 'Resposta certa' : 'Ainda não'}
+            </h4>
+            <p className="text-sm text-gray-200">{feedback.message}</p>
+            {!feedback.is_correct && (
+              <a href={`#${question.section}`} className="inline-block mt-3 text-sm text-thread-cyan underline underline-offset-4">
+                Rever a lição: {sectionLabel(question.section)}
+              </a>
+            )}
           </motion.div>
         )}
-      </AnimatePresence>
+      </div>
     </motion.div>
   )
 }

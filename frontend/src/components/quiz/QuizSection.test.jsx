@@ -1,68 +1,82 @@
-import { act } from 'react'
-import { createRoot } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { render } from '../../test/render'
+import { correctOf, mockQuizApi } from '../../test/quizApi'
 import { useQuiz } from '../../hooks/useQuiz'
 import QuizSection from './QuizSection'
 
-globalThis.IS_REACT_ACT_ENVIRONMENT = true
-// jsdom has no IntersectionObserver; framer-motion needs one for whileInView.
-globalThis.IntersectionObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-
 describe('QuizSection', () => {
-  let container
-  let root
+  let api
+  let view
 
-  const button = (text) =>
-    [...container.querySelectorAll('button')].find((b) => b.textContent.includes(text))
-  const click = (text) => act(async () => button(text).click())
-  const answer = async (index) => {
-    const { options, correct } = useQuiz.getState().questions[index]
-    await click(options.find((o) => o.id === correct).text)
-    await click('Submit Answer')
+  const answer = async (id, option = correctOf(id)) => {
+    await view.click(`Opção ${id}-${option}`)
+    await view.click('Responder')
   }
 
-  beforeEach(async () => {
+  beforeEach(() => {
     localStorage.clear()
-    useQuiz.getState().reset()
-    container = document.body.appendChild(document.createElement('div'))
-    root = createRoot(container)
-    await act(async () => root.render(<QuizSection />))
+    useQuiz.setState(useQuiz.getInitialState())
+    api = mockQuizApi()
   })
 
   afterEach(async () => {
-    await act(async () => root.unmount())
-    container.remove()
+    await view.unmount()
+    vi.restoreAllMocks()
   })
 
   it('shows the feedback again after going back, and lets the user move on', async () => {
-    const [first] = useQuiz.getState().questions
-    await answer(0)
-    await click('Next Question')
-    await answer(1)
-    await click('Previous')
+    view = await render(<QuizSection />)
+    await answer('q1')
+    await view.click('Próxima')
+    await answer('q2')
+    await view.click('Anterior')
 
-    expect(container.textContent).toContain('Question 1 of 3')
-    expect(container.textContent).toContain(first.feedback.correct)
-    expect(button('Submit Answer')).toBeUndefined()
-    expect(button(first.options[0].text).disabled).toBe(true)
+    expect(view.text()).toContain('Pergunta 1 de 3')
+    expect(view.text()).toContain('Explicação q1')
+    expect(view.button('Responder')).toBeUndefined()
+    expect(view.button('Opção q1-a').disabled).toBe(true)
 
-    await click('Next Question')
-    expect(container.textContent).toContain('Question 2 of 3')
+    await view.click('Próxima')
+    expect(view.text()).toContain('Pergunta 2 de 3')
   })
 
-  it('shows the final score, without share buttons', async () => {
-    await answer(0)
-    await click('Next Question')
-    await answer(1)
-    await click('Next Question')
-    await answer(2)
-    await click('See Results')
+  it('links a wrong answer to the lesson that explains it', async () => {
+    view = await render(<QuizSection />)
+    await answer('q1', 'a')
+    const link = view.container.querySelector('a[href="#timeline"]')
+    expect(link.textContent).toContain('Linha do tempo')
+  })
 
-    await expect.poll(() => container.textContent).toContain('100% Correct')
-    expect(container.textContent).not.toContain('Share your result')
+  it('shows the score and the lessons to review at the end', async () => {
+    view = await render(<QuizSection />)
+    await answer('q1')
+    await view.click('Próxima')
+    await answer('q2', 'a')
+    await view.click('Próxima')
+    await answer('q3', 'b')
+    await view.click('Ver resultado')
+
+    await expect.poll(() => view.text()).toContain('33% de acertos')
+    expect(view.container.querySelectorAll('a[href="#race"]')).toHaveLength(1)
+    expect(view.container.querySelector('a[href="#timeline"]')).toBe(null)
+  })
+
+  it('offers to try again when the questions cannot be loaded', async () => {
+    api.getQuestions.mockRejectedValueOnce(new Error('offline'))
+    view = await render(<QuizSection />)
+    expect(view.text()).toContain('Não foi possível carregar')
+
+    await view.click('Tentar de novo')
+    expect(view.text()).toContain('Pergunta 1 de 3')
+  })
+
+  it('says so when an answer could not be checked', async () => {
+    api.submitAnswer.mockRejectedValueOnce(new Error('offline'))
+    view = await render(<QuizSection />)
+    await answer('q1')
+    expect(view.text()).toContain('Não foi possível verificar')
+
+    await view.click('Responder')
+    expect(view.text()).toContain('Explicação q1')
   })
 })
