@@ -57,7 +57,10 @@ export default function Navbar() {
             <div className="flex items-center gap-3 sm:gap-4">
               {isAuthenticated ? (
                 <>
-                  <span className="hidden sm:inline text-sm text-gray-400">
+                  <span
+                    title={user?.username || user?.email}
+                    className="hidden sm:block max-w-40 truncate text-sm text-gray-400"
+                  >
                     {user?.username || user?.email}
                   </span>
                   <button

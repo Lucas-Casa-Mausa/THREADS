@@ -48,7 +48,8 @@ describe('App boot with an ended session', () => {
 
   const expectLoggedOut = () => {
     expect(useUserStore.getState()).toMatchObject({ user: null, isAuthenticated: false })
-    expect(useProgressStore.getState().completedSections).toEqual([])
+    // Kept for when the same account logs in again
+    expect(useProgressStore.getState().completedSections).toEqual(['hero'])
     const persisted = JSON.parse(localStorage.getItem('user-storage')).state
     expect(persisted.isAuthenticated).toBe(false)
   }

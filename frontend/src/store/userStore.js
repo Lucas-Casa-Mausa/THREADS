@@ -61,6 +61,7 @@ export const useUserStore = create(
       partialize: (state) => ({
         user: state.user,
         isAuthenticated: state.isAuthenticated,
+        expiredUserId: state.expiredUserId,
       }),
     }
   )
