@@ -1,6 +1,7 @@
 import logging
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Depends, status
+from fastapi import FastAPI, Depends, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -38,6 +39,17 @@ app = FastAPI(
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(SlowAPIMiddleware)
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError):
+    """Report invalid input without repeating it, as FastAPI does by default: it may
+    be a password, or text that can't be encoded into a response."""
+    return JSONResponse(
+        status_code=422,
+        content={"detail": [
+            {"type": e["type"], "loc": e["loc"], "msg": e["msg"]} for e in exc.errors()
+        ]},
+    )
 
 # CORS — restrict to known origins, methods and headers actually used by the SPA.
 app.add_middleware(

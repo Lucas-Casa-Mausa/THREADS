@@ -2,6 +2,7 @@ from pydantic import BaseModel
 from typing import List, Dict
 from uuid import UUID
 from datetime import datetime
+from app.schemas.types import StorableText
 
 class QuizOption(BaseModel):
     id: str
@@ -18,7 +19,7 @@ class QuizQuestionWithFeedback(QuizQuestion):
     feedback: Dict[str, str]
 
 class QuizSubmit(BaseModel):
-    question_id: str
+    question_id: StorableText
     selected: str
 
 class QuizFeedback(BaseModel):

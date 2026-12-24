@@ -1,3 +1,4 @@
+import json
 import pytest
 from httpx import AsyncClient
 from fastapi import status
@@ -183,3 +184,13 @@ async def test_summary_counts_the_latest_answer_of_each_question(
 
     summary = (await client.get(f"/api/quiz/summary/{test_user.id}", headers=auth_headers)).json()
     assert summary == {"total_questions": 4, "correct_answers": 3, "total_score": 3, "percentage": 75.0}
+
+@pytest.mark.parametrize("question_id", ["q1\0", "\ud800"])
+async def test_submit_rejects_text_the_database_cannot_store(client: AsyncClient, question_id):
+    """Test that a NUL or a broken emoji is invalid input, not a server error."""
+    response = await client.post(
+        "/api/quiz/submit",
+        content=json.dumps({"question_id": question_id, "selected": "a"}),
+        headers={"Content-Type": "application/json"},
+    )
+    assert response.status_code == 422

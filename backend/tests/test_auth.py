@@ -1,4 +1,5 @@
 import asyncio
+import json
 import threading
 import bcrypt
 import pytest
@@ -141,6 +142,25 @@ async def test_email_ignores_case(client: AsyncClient):
         "/api/auth/login", json={"email": "ANA@example.com", "password": payload["password"]}
     )
     assert response.status_code == status.HTTP_200_OK
+
+@pytest.mark.parametrize("username", ["ab\0cd", "ab\ud800cd"])
+async def test_register_rejects_text_the_database_cannot_store(client: AsyncClient, username):
+    """Test that a NUL or a broken emoji is invalid input, not a server error."""
+    # json.dumps escapes both, as any client can; httpx's json= can't encode the second
+    body = json.dumps({"email": "a@example.com", "username": username, "password": "SecurePassword123"})
+    response = await client.post(
+        "/api/auth/register", content=body, headers={"Content-Type": "application/json"}
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "username"]
+
+async def test_validation_errors_do_not_repeat_the_input(client: AsyncClient):
+    """Test that a rejected password is not sent back in the response."""
+    response = await client.post("/api/auth/register", json={
+        "email": "a@example.com", "username": "ana", "password": "nouppercase1"
+    })
+    assert response.status_code == 422
+    assert "nouppercase1" not in response.text
 
 @pytest.mark.parametrize("route, function, expected", [
     ("login", "checkpw", status.HTTP_200_OK),
