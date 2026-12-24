@@ -6,11 +6,12 @@ from app.schemas.quiz import QuizQuestion as QuizQuestionSchema
 
 async def get_questions(db: AsyncSession) -> List[QuizQuestionSchema]:
     """Return quiz questions from database without correct answers."""
-    result = await db.execute(select(QuizQuestion).order_by(QuizQuestion.id.asc()))
+    result = await db.execute(select(QuizQuestion).order_by(QuizQuestion.position))
     questions = result.scalars().all()
     return [
         QuizQuestionSchema(
             id=q.id,
+            section=q.section,
             question=q.question,
             options=q.options
         )
