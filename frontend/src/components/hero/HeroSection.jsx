@@ -32,7 +32,7 @@ export default function HeroSection() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
             >
-              Master Concurrency Through Visual Storytelling
+              Entenda concorrência vendo ela acontecer
             </motion.p>
             
             <motion.p 
@@ -41,8 +41,7 @@ export default function HeroSection() {
               animate={{ opacity: 1 }}
               transition={{ duration: 0.8, delay: 0.4 }}
             >
-              An interactive journey through threads, parallelism, and concurrent programming 
-              with stunning animations and real-world examples.
+              Mude a ordem das threads, provoque os erros mais comuns e descubra por que eles acontecem.
             </motion.p>
             
             <motion.div 
@@ -52,10 +51,10 @@ export default function HeroSection() {
               transition={{ duration: 0.8, delay: 0.6 }}
             >
               <Button href="#timeline" variant="primary" size="lg">
-                Start Learning
+                Começar
               </Button>
               <Button href="#code" variant="outline" size="lg">
-                View Examples
+                Ver exemplos
               </Button>
             </motion.div>
           </div>
@@ -73,7 +72,7 @@ export default function HeroSection() {
             animate={{ y: [0, 10, 0] }}
             transition={{ duration: 2, repeat: Infinity }}
           >
-            <span className="mb-2">Scroll to explore</span>
+            <span className="mb-2">Role para explorar</span>
             <svg 
               width="20" 
               height="20" 

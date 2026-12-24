@@ -12,8 +12,8 @@ export default function Home() {
   return (
     <MotionConfig reducedMotion="user">
       <Helmet>
-        <title>THREADS - Interactive Concurrency Learning</title>
-        <meta name="description" content="Master concurrency and parallelism through stunning visual animations" />
+        <title>THREADS - Aprenda concorrência na prática</title>
+        <meta name="description" content="Entenda concorrência, paralelismo e threads com simulações interativas" />
       </Helmet>
       
       <Navbar />

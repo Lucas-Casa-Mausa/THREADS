@@ -3,14 +3,7 @@ import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { useUserStore } from '../../store/userStore'
 import AuthModal from '../auth/AuthModal'
-
-const sectionLinks = [
-  { href: '#hero', label: 'Concepts', hover: 'hover:text-thread-cyan' },
-  { href: '#timeline', label: 'Timeline', hover: 'hover:text-thread-green' },
-  { href: '#race', label: 'Race', hover: 'hover:text-thread-coral' },
-  { href: '#code', label: 'Examples', hover: 'hover:text-thread-cyan' },
-  { href: '#quiz', label: 'Quiz', hover: 'hover:text-thread-yellow' },
-]
+import { SECTIONS } from '../../lib/constants'
 
 export default function Navbar() {
   const { isAuthenticated, user, logout } = useUserStore()
@@ -48,13 +41,13 @@ export default function Navbar() {
           <div className="flex items-center justify-between">
             {/* Logo */}
             <Link to="/" className="flex items-center space-x-2 group">
-              <span className="text-2xl font-bold text-gradient">THREADS</span>
+              <span className="text-xl sm:text-2xl font-bold text-gradient">THREADS</span>
             </Link>
 
             {/* Navigation Links */}
-            <div className="hidden md:flex items-center space-x-8">
-              {sectionLinks.map(({ href, label, hover }) => (
-                <a key={href} href={href} className={`text-sm ${hover} transition-colors`}>
+            <div className="hidden lg:flex items-center gap-8 whitespace-nowrap">
+              {SECTIONS.map(({ id, label, hover }) => (
+                <a key={id} href={`#${id}`} className={`text-sm ${hover} transition-colors`}>
                   {label}
                 </a>
               ))}
@@ -71,7 +64,7 @@ export default function Navbar() {
                     onClick={logout}
                     className="text-sm text-gray-400 hover:text-white transition-colors"
                   >
-                    Logout
+                    Sair
                   </button>
                 </>
               ) : (
@@ -80,13 +73,13 @@ export default function Navbar() {
                     onClick={() => setAuthMode('login')}
                     className="hidden sm:inline-block text-sm text-gray-400 hover:text-white transition-colors"
                   >
-                    Login
+                    Entrar
                   </button>
                   <button
                     onClick={() => setAuthMode('register')}
-                    className="px-4 py-2 text-sm bg-thread-cyan/10 hover:bg-thread-cyan/20 text-thread-cyan rounded-lg transition-colors"
+                    className="px-3 sm:px-4 py-2 text-sm whitespace-nowrap bg-thread-cyan/10 hover:bg-thread-cyan/20 text-thread-cyan rounded-lg transition-colors"
                   >
-                    Sign Up
+                    Criar conta
                   </button>
                 </>
               )}
@@ -97,7 +90,7 @@ export default function Navbar() {
                 aria-expanded={menuOpen}
                 aria-controls="mobile-menu"
                 aria-label="Menu"
-                className="md:hidden p-2 -mr-2 rounded-lg text-gray-400 hover:text-white transition-colors"
+                className="lg:hidden p-2 -mr-2 rounded-lg text-gray-400 hover:text-white transition-colors"
               >
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path
@@ -116,12 +109,12 @@ export default function Navbar() {
         <div
           id="mobile-menu"
           hidden={!menuOpen}
-          className="md:hidden border-t border-dark-border px-6 py-2"
+          className="lg:hidden border-t border-dark-border px-6 py-2"
         >
-          {sectionLinks.map(({ href, label, hover }) => (
+          {SECTIONS.map(({ id, label, hover }) => (
             <a
-              key={href}
-              href={href}
+              key={id}
+              href={`#${id}`}
               onClick={() => setMenuOpen(false)}
               className={`block py-3 ${hover} transition-colors`}
             >
@@ -134,7 +127,7 @@ export default function Navbar() {
               onClick={loginFromMenu}
               className="sm:hidden block w-full py-3 text-left text-gray-400 hover:text-white transition-colors"
             >
-              Login
+              Entrar
             </button>
           )}
         </div>
