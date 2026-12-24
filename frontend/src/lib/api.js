@@ -40,7 +40,7 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (isSessionExpired(error)) {
-      useUserStore.getState().logout()
+      useUserStore.getState().expireSession()
     }
     return Promise.reject(error)
   }

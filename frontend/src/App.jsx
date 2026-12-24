@@ -8,7 +8,7 @@ import { useProgressStore } from './store/progressStore'
 import { authAPI } from './lib/api'
 
 function App() {
-  const { isAuthenticated, user, login, logout } = useUserStore()
+  const { isAuthenticated, user, login, logout, expireSession } = useUserStore()
   const hydrateFromBackend = useProgressStore((s) => s.hydrateFromBackend)
 
   // On boot, reconcile the persisted user with the token in localStorage.
@@ -16,7 +16,7 @@ function App() {
     const token = localStorage.getItem('access_token')
     if (!token) {
       // The session ended but the store still says authenticated.
-      if (isAuthenticated) logout()
+      if (isAuthenticated) expireSession()
     } else if (!user || !user.id) {
       // e.g. older sessions before /me wiring: refresh the user from /me.
       authAPI

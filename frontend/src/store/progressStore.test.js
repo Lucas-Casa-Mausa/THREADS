@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { progressAPI } from '../lib/api'
+import { AxiosError } from 'axios'
+import api, { progressAPI } from '../lib/api'
 import { useProgressStore } from './progressStore'
 import { useUserStore } from './userStore'
 
@@ -17,7 +18,12 @@ describe('progressStore', () => {
 
   beforeEach(() => {
     localStorage.clear()
-    useUserStore.setState({ user: null, token: null, isAuthenticated: false })
+    useUserStore.setState({
+      user: null,
+      token: null,
+      isAuthenticated: false,
+      expiredUserId: null,
+    })
     useProgressStore.setState({ completedSections: [] })
     getProgress = vi.spyOn(progressAPI, 'getProgress').mockResolvedValue(remote())
     updateProgress = vi.spyOn(progressAPI, 'updateProgress').mockResolvedValue({})
@@ -40,6 +46,36 @@ describe('progressStore', () => {
   it('clears the progress when another account replaces the current one', () => {
     useUserStore.getState().login(ana, 't1')
     markComplete('hero')
+
+    useUserStore.getState().login(bia, 't2')
+
+    expect(sections()).toEqual([])
+  })
+
+  it('sends a section completed with an expired token once the same account is back', async () => {
+    const originalAdapter = api.defaults.adapter
+    api.defaults.adapter = async (config) => {
+      const response = { status: 401, data: {}, headers: {}, config }
+      throw new AxiosError('HTTP 401', 'ERR_BAD_REQUEST', config, null, response)
+    }
+    updateProgress.mockRestore()
+    useUserStore.getState().login(ana, 'expired')
+    markComplete('timeline')
+    await expect.poll(() => useUserStore.getState().isAuthenticated).toBe(false)
+    api.defaults.adapter = originalAdapter
+    expect(sections()).toEqual(['timeline'])
+
+    updateProgress = vi.spyOn(progressAPI, 'updateProgress').mockResolvedValue({})
+    useUserStore.getState().login(ana, 'fresh')
+    await hydrate()
+
+    expect(updateProgress.mock.calls).toEqual([[{ section: 'timeline', completed: true }]])
+  })
+
+  it('clears the progress when another account logs in after the session expired', () => {
+    useUserStore.getState().login(ana, 't1')
+    markComplete('hero')
+    useUserStore.getState().expireSession()
 
     useUserStore.getState().login(bia, 't2')
 
