@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { progressAPI } from '../lib/api'
+import { SECTIONS } from '../lib/constants'
 import { useUserStore } from './userStore'
 
 // Fire-and-forget: a failed section is sent again by the next hydrate.
@@ -30,8 +31,7 @@ export const useProgressStore = create(
 
       getProgress: () => {
         const completed = get().completedSections.length
-        const total = 5 // hero, timeline, race, code, quiz
-        return (completed / total) * 100
+        return (completed / SECTIONS.length) * 100
       },
 
       reset: () => set({ completedSections: [] }),

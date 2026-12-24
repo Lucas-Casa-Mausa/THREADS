@@ -5,6 +5,7 @@ import Footer from '../components/layout/Footer'
 import HeroSection from '../components/hero/HeroSection'
 import VisualTimeline from '../components/timeline/VisualTimeline'
 import RaceLab from '../components/race/RaceLab'
+import DeadlockLab from '../components/deadlock/DeadlockLab'
 import SplitTerminal from '../components/code/SplitTerminal'
 import QuizSection from '../components/quiz/QuizSection'
 import { useOpenAtHash } from '../hooks/useOpenAtHash'
@@ -28,6 +29,7 @@ export default function Home() {
         <HeroSection />
         <VisualTimeline />
         <RaceLab />
+        <DeadlockLab />
         <SplitTerminal />
         <QuizSection />
       </main>
