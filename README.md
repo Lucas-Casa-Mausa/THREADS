@@ -29,7 +29,7 @@
 
 ### 🎭 Hero Section — ThreadCanvas
 - **SVG Path Animations** powered by Framer Motion
-- Scroll-triggered thread progression with `useScroll`
+- Threads draw themselves when the page opens
 - Mouse parallax effects on desktop (subtle, performance-optimized)
 - Color-coded threads representing different execution paths
 

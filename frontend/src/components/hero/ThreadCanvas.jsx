@@ -1,10 +1,9 @@
-import { useRef, useEffect, useState } from 'react'
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
+import { useEffect, useState } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { useMousePosition } from '../../hooks/useMousePosition'
 import { THREAD_PATHS } from '../../lib/constants'
 
 export default function ThreadCanvas() {
-  const containerRef = useRef(null)
   const { x: mouseX, y: mouseY, isTouch } = useMousePosition()
   const [isMobile, setIsMobile] = useState(false)
   const reduceMotion = useReducedMotion()
@@ -17,15 +16,6 @@ export default function ThreadCanvas() {
     return () => window.removeEventListener('resize', checkMobile)
   }, [])
 
-  // Scroll-based animation
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start start", "end start"]
-  })
-
-  // Transform scroll to path length (0 to 1)
-  const pathLength = useTransform(scrollYProgress, [0, 0.5], [0, 1])
-
   // Use simplified threads for mobile
   const displayThreads = isMobile 
     ? THREAD_PATHS.slice(0, 2) // Only cyan and green on mobile
@@ -37,7 +27,7 @@ export default function ThreadCanvas() {
   const parallaxY = hasParallax ? mouseY * 20 : 0
 
   return (
-    <div ref={containerRef} className="absolute inset-0 w-full h-full overflow-hidden">
+    <div className="absolute inset-0 w-full h-full overflow-hidden">
       <svg
         viewBox="0 0 800 400"
         className="absolute inset-0 w-full h-full"
@@ -75,7 +65,6 @@ export default function ThreadCanvas() {
               strokeLinecap="round"
               strokeLinejoin="round"
               filter={`url(#glow-${i})`}
-              style={{ pathLength: reduceMotion ? 1 : pathLength }}
               initial={reduceMotion ? false : { pathLength: 0, opacity: 0 }}
               animate={{ pathLength: 1, opacity: 1 }}
               transition={{
