@@ -45,6 +45,7 @@ export const THREAD_PATHS = [
 export const SECTIONS = {
   HERO: 'hero',
   TIMELINE: 'timeline',
+  RACE: 'race',
   CODE: 'code',
   QUIZ: 'quiz',
 };

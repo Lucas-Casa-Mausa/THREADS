@@ -30,7 +30,7 @@ export const useProgressStore = create(
 
       getProgress: () => {
         const completed = get().completedSections.length
-        const total = 4 // hero, timeline, code, quiz
+        const total = 5 // hero, timeline, race, code, quiz
         return (completed / total) * 100
       },
 

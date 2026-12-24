@@ -57,7 +57,7 @@ async def test_progress_idor_protection(client: AsyncClient, test_user: User, au
     assert response.status_code == status.HTTP_403_FORBIDDEN
     assert "Cannot access another user's progress" in response.json()["detail"]
 
-@pytest.mark.parametrize("section", ["hero", "timeline", "code", "quiz"])
+@pytest.mark.parametrize("section", ["hero", "timeline", "race", "code", "quiz"])
 async def test_progress_accepts_known_sections(client: AsyncClient, auth_headers: dict, section: str):
     """Test that every section the frontend sends is accepted."""
     payload = {"section": section, "completed": True}

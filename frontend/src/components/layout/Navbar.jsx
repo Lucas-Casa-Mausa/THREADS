@@ -7,7 +7,8 @@ import AuthModal from '../auth/AuthModal'
 const sectionLinks = [
   { href: '#hero', label: 'Concepts', hover: 'hover:text-thread-cyan' },
   { href: '#timeline', label: 'Timeline', hover: 'hover:text-thread-green' },
-  { href: '#code', label: 'Examples', hover: 'hover:text-thread-coral' },
+  { href: '#race', label: 'Race', hover: 'hover:text-thread-coral' },
+  { href: '#code', label: 'Examples', hover: 'hover:text-thread-cyan' },
   { href: '#quiz', label: 'Quiz', hover: 'hover:text-thread-yellow' },
 ]
 
