@@ -7,10 +7,12 @@ import VisualTimeline from '../components/timeline/VisualTimeline'
 import RaceLab from '../components/race/RaceLab'
 import SplitTerminal from '../components/code/SplitTerminal'
 import QuizSection from '../components/quiz/QuizSection'
+import { useOpenAtHash } from '../hooks/useOpenAtHash'
 import { useUserStore } from '../store/userStore'
 
 export default function Home() {
   const visit = useUserStore((s) => s.visit)
+  useOpenAtHash()
 
   return (
     <MotionConfig reducedMotion="user">

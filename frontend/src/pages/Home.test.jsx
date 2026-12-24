@@ -16,6 +16,7 @@ const page = <HelmetProvider><MemoryRouter><Home /></MemoryRouter></HelmetProvid
 
 describe('Home', () => {
   let view
+  let scrolledTo
 
   beforeEach(() => {
     localStorage.clear()
@@ -23,11 +24,42 @@ describe('Home', () => {
     useProgressStore.setState({ completedSections: [] })
     mockQuizApi()
     vi.spyOn(progressAPI, 'updateProgress').mockResolvedValue({})
+    scrolledTo = []
+    // jsdom has no layout, so it doesn't implement this
+    Element.prototype.scrollIntoView = function () { scrolledTo.push(this.id) }
   })
 
   afterEach(async () => {
     await view.unmount()
+    window.location.hash = ''
+    delete Element.prototype.scrollIntoView
+    delete document.fonts
     vi.restoreAllMocks()
+  })
+
+  it('opens at the section of a direct link', async () => {
+    window.location.hash = '#code'
+    view = await render(page)
+    expect(scrolledTo).toEqual(['code'])
+  })
+
+  it.each([
+    ['aligns it again', null, ['code', 'code']],
+    ['leaves the page alone if the reader has scrolled', 'wheel', ['code']],
+  ])('when the web fonts change the height of the text, %s', async (_, event, expected) => {
+    let fontsReady
+    document.fonts = { ready: new Promise((resolve) => { fontsReady = resolve }) }
+    window.location.hash = '#code'
+    view = await render(page)
+    if (event) window.dispatchEvent(new Event(event))
+    await act(async () => fontsReady())
+    expect(scrolledTo).toEqual(expected)
+  })
+
+  it.each(['', '#nothing', '#%'])('stays at the top when the hash is "%s"', async (hash) => {
+    window.location.hash = hash
+    view = await render(page)
+    expect(scrolledTo).toEqual([])
   })
 
   it('does not count what the previous user did in a lesson', async () => {
