@@ -9,12 +9,14 @@ const openTab = async () => {
   const { progressAPI } = await import('../lib/api')
   const { useProgressStore } = await import('./progressStore')
   const { useUserStore } = await import('./userStore')
+  const { useQuiz } = await import('../hooks/useQuiz')
   vi.spyOn(progressAPI, 'getProgress').mockResolvedValue({ data: [] })
   const updateProgress = vi.spyOn(progressAPI, 'updateProgress').mockResolvedValue({})
   return {
     updateProgress,
     user: () => useUserStore.getState(),
     progress: () => useProgressStore.getState(),
+    quiz: useQuiz,
   }
 }
 
@@ -41,6 +43,23 @@ describe('two tabs of the same browser', () => {
 
     expect(second.user()).toMatchObject({ user: bia, isAuthenticated: true })
     expect(second.progress().completedSections).toEqual([])
+  })
+
+  it('starts the quiz over when the account changes in the other tab', () => {
+    second.quiz.setState({ results: { q1: { is_correct: true } } })
+    first.user().logout()
+    notifyOtherTabs()
+
+    expect(second.quiz.getState().results).toEqual({})
+  })
+
+  it('keeps the quiz when the session only expires in the other tab', () => {
+    second.quiz.setState({ results: { q1: { is_correct: true } } })
+    first.user().expireSession()
+    first.user().login(ana, 't2')
+    notifyOtherTabs()
+
+    expect(second.quiz.getState().results).toEqual({ q1: { is_correct: true } })
   })
 
   it('does not send the progress of one account to the other', async () => {

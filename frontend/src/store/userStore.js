@@ -62,6 +62,8 @@ export const useUserStore = create(
         user: state.user,
         isAuthenticated: state.isAuthenticated,
         expiredUserId: state.expiredUserId,
+        // The other tabs read it from here, to start over too
+        visit: state.visit,
       }),
     }
   )
