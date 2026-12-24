@@ -137,6 +137,17 @@ async def test_seed_updates_questions_already_stored(db_session):
     assert stored.question == INITIAL_QUESTIONS[0]["question"]
     assert stored.position == 0
 
+async def test_seed_removes_questions_no_longer_in_the_file(db_session):
+    """Test that a question taken out of the seed leaves the quiz."""
+    removed = {**INITIAL_QUESTIONS[0], "id": "removed", "position": 99}
+    db_session.add(QuizQuestion(**removed))
+    await db_session.commit()
+
+    await seed_quiz_questions(db_session)
+
+    ids = (await db_session.execute(select(QuizQuestion.id))).scalars().all()
+    assert sorted(ids) == sorted(q["id"] for q in INITIAL_QUESTIONS)
+
 def test_seed_content_is_consistent():
     """Test that every question can be answered and points to a lesson that exists."""
     ids = [q["id"] for q in INITIAL_QUESTIONS]

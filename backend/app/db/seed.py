@@ -1,3 +1,4 @@
+from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models.quiz_question import QuizQuestion
 
@@ -151,7 +152,9 @@ INITIAL_QUESTIONS = [
 ]
 
 async def seed_quiz_questions(db: AsyncSession) -> None:
-    """Create or update the quiz questions so that the database matches this file."""
+    """Make the quiz questions in the database match this file, removing any others."""
     for position, question in enumerate(INITIAL_QUESTIONS):
         await db.merge(QuizQuestion(**question, position=position))
+    current_ids = [question["id"] for question in INITIAL_QUESTIONS]
+    await db.execute(delete(QuizQuestion).where(QuizQuestion.id.not_in(current_ids)))
     await db.commit()
