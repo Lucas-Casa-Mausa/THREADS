@@ -1,3 +1,4 @@
+import json
 import pytest
 from httpx import AsyncClient
 from fastapi import status
@@ -194,6 +195,23 @@ async def test_summary_counts_the_latest_answer_of_each_question(
 
     summary = (await client.get(f"/api/quiz/summary/{test_user.id}", headers=auth_headers)).json()
     assert summary == {"total_questions": 4, "correct_answers": 3, "total_score": 3, "percentage": 75.0}
+
+@pytest.mark.parametrize("question_id", ["q1\0", "\ud800"])
+async def test_submit_rejects_text_the_database_cannot_store(client: AsyncClient, question_id):
+    """Test that a NUL or a broken emoji is invalid input, not a server error."""
+    response = await client.post(
+        "/api/quiz/submit",
+        content=json.dumps({"question_id": question_id, "selected": "a"}),
+        headers={"Content-Type": "application/json"},
+    )
+    assert response.status_code == 422
+
+async def test_submit_is_rate_limited(client: AsyncClient):
+    """Test that a script can't flood the only write route open to guests."""
+    answer = {"question_id": "q1", "selected": "b"}
+    codes = [(await client.post("/api/quiz/submit", json=answer)).status_code for _ in range(121)]
+    assert set(codes[:120]) == {status.HTTP_200_OK}
+    assert codes[120] == status.HTTP_429_TOO_MANY_REQUESTS
 
 async def test_summary_does_not_load_the_whole_history(
     client: AsyncClient, test_user: User, auth_headers: dict, db_session

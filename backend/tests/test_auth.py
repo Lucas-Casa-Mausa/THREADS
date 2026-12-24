@@ -1,4 +1,7 @@
 import asyncio
+import json
+import threading
+import bcrypt
 import pytest
 from httpx import AsyncClient
 from fastapi import status
@@ -124,3 +127,66 @@ async def test_get_me_expired_token(client: AsyncClient, test_user):
     headers = {"Authorization": f"Bearer {expired_token}"}
     response = await client.get("/api/auth/me", headers=headers)
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+async def test_email_ignores_case(client: AsyncClient):
+    """Test that the same address in another case is the same account."""
+    payload = {"email": "Ana@Example.com", "username": "ana", "password": "SecurePassword123"}
+    response = await client.post("/api/auth/register", json=payload)
+    assert response.status_code == status.HTTP_201_CREATED
+    assert response.json()["email"] == "ana@example.com"
+
+    response = await client.post("/api/auth/register", json={**payload, "email": "ana@example.com"})
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+    response = await client.post(
+        "/api/auth/login", json={"email": "ANA@example.com", "password": payload["password"]}
+    )
+    assert response.status_code == status.HTTP_200_OK
+
+@pytest.mark.parametrize("username", ["ab\0cd", "ab\ud800cd"])
+async def test_register_rejects_text_the_database_cannot_store(client: AsyncClient, username):
+    """Test that a NUL or a broken emoji is invalid input, not a server error."""
+    # json.dumps escapes both, as any client can; httpx's json= can't encode the second
+    body = json.dumps({"email": "a@example.com", "username": username, "password": "SecurePassword123"})
+    response = await client.post(
+        "/api/auth/register", content=body, headers={"Content-Type": "application/json"}
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "username"]
+
+async def test_validation_errors_do_not_repeat_the_input(client: AsyncClient):
+    """Test that a rejected password is not sent back in the response."""
+    response = await client.post("/api/auth/register", json={
+        "email": "a@example.com", "username": "ana", "password": "nouppercase1"
+    })
+    assert response.status_code == 422
+    assert "nouppercase1" not in response.text
+
+@pytest.mark.parametrize("route, function, expected", [
+    ("login", "checkpw", status.HTTP_200_OK),
+    ("register", "hashpw", status.HTTP_201_CREATED),
+])
+async def test_password_hashing_does_not_block_other_requests(
+    client: AsyncClient, test_user, monkeypatch, route, function, expected
+):
+    """Test that the API answers other requests while a password is being hashed."""
+    hashing, other_answered = threading.Event(), threading.Event()
+    real = getattr(bcrypt, function)
+
+    def slow(*args):
+        hashing.set()
+        # On the event loop this would time out: nothing else could run meanwhile
+        assert other_answered.wait(timeout=2), "the event loop was blocked"
+        return real(*args)
+
+    monkeypatch.setattr(bcrypt, function, slow)
+    email = test_user.email if route == "login" else "new@example.com"
+    request = asyncio.create_task(client.post(
+        f"/api/auth/{route}", json={"email": email, "username": "ana", "password": "Password123"}
+    ))
+    while not hashing.is_set():
+        await asyncio.sleep(0.001)
+    assert (await client.get("/")).status_code == status.HTTP_200_OK
+    other_answered.set()
+
+    assert (await request).status_code == expected

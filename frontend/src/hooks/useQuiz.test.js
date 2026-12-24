@@ -88,12 +88,18 @@ describe('useQuiz', () => {
   it('keeps the answer and lets the user retry when the check fails', async () => {
     api.submitAnswer.mockRejectedValueOnce(new Error('offline'))
     await answer()
-    expect(quiz().submitFailed).toBe(true)
+    expect(quiz().submitError).toBe('network')
     expect(quiz().isSubmitted()).toBe(false)
 
     await quiz().submitAnswer()
-    expect(quiz().submitFailed).toBe(false)
+    expect(quiz().submitError).toBe(null)
     expect(quiz().getScore()).toBe(1)
+  })
+
+  it('tells the rate limit apart from a connection problem', async () => {
+    api.submitAnswer.mockRejectedValueOnce({ response: { status: 429 } })
+    await answer()
+    expect(quiz().submitError).toBe('limit')
   })
 
   it('checks the answer as a guest when the session has expired', async () => {
@@ -135,5 +141,45 @@ describe('useQuiz', () => {
     }
     expect(quiz().isComplete).toBe(true)
     expect(useProgressStore.getState().completedSections).toEqual(['quiz'])
+  })
+
+  describe('when the account changes', () => {
+    const ana = { id: 'ana' }
+    const bia = { id: 'bia' }
+    const { login, logout, expireSession } = useUserStore.getState()
+    const answered = () => Object.keys(quiz().results).length
+
+    it('keeps the answers of a guest who logs in', async () => {
+      await answer()
+      login(ana, 't1')
+      expect(answered()).toBe(1)
+    })
+
+    it('starts over on logout, keeping the questions', async () => {
+      login(ana, 't1')
+      await answer()
+      logout()
+      expect(answered()).toBe(0)
+      expect(quiz().status).toBe('ready')
+    })
+
+    it('starts over when another account logs in', async () => {
+      login(ana, 't1')
+      await answer()
+      login(bia, 't2')
+      expect(answered()).toBe(0)
+    })
+
+    it('keeps the answers when the session expires, unless someone else logs in', async () => {
+      login(ana, 't1')
+      await answer()
+      expireSession()
+      login(ana, 't2')
+      expect(answered()).toBe(1)
+
+      expireSession()
+      login(bia, 't3')
+      expect(answered()).toBe(0)
+    })
   })
 })

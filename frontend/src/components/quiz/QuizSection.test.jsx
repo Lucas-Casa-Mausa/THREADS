@@ -79,4 +79,12 @@ describe('QuizSection', () => {
     await view.click('Responder')
     expect(view.text()).toContain('Explicação q1')
   })
+
+  it('does not blame the connection when there were too many answers', async () => {
+    api.submitAnswer.mockRejectedValueOnce({ response: { status: 429 } })
+    view = await render(<QuizSection />)
+    await answer('q1')
+    expect(view.text()).toContain('Muitas respostas em pouco tempo')
+    expect(view.text()).not.toContain('conexão')
+  })
 })

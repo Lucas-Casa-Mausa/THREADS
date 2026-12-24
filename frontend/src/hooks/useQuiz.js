@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { quizAPI } from '../lib/api'
 import { useProgressStore } from '../store/progressStore'
+import { useUserStore } from '../store/userStore'
 
 const newAttempt = {
   answers: {},
@@ -8,7 +9,7 @@ const newAttempt = {
   currentQuestion: 0,
   isComplete: false,
   isSubmitting: false,
-  submitFailed: false,
+  submitError: null, // 'network' | 'limit'
 }
 
 // The API knows the right answers, so guests ask it too: it only stores the
@@ -17,7 +18,7 @@ const checkAnswer = async (payload) => {
   try {
     return await quizAPI.submitAnswer(payload)
   } catch (err) {
-    // The session expired and the 401 already logged the user out: go on as a guest.
+    // The session expired and the 401 already ended it: go on as a guest.
     if (err.response?.status !== 401) throw err
     return quizAPI.submitAnswer(payload)
   }
@@ -53,14 +54,14 @@ export const useQuiz = create((set, get) => ({
     const { id } = questions[currentQuestion]
     if (!answers[id] || results[id] || isSubmitting) return
 
-    set({ isSubmitting: true, submitFailed: false })
+    set({ isSubmitting: true, submitError: null })
     let outcome
     try {
       const { data } = await checkAnswer({ question_id: id, selected: answers[id] })
       outcome = { results: { ...results, [id]: data } }
     } catch (err) {
       console.warn('Quiz check failed:', err)
-      outcome = { submitFailed: true }
+      outcome = { submitError: err.response?.status === 429 ? 'limit' : 'network' }
     }
     // The quiz may have been restarted while we waited
     if (get().attempt === attempt) set({ isSubmitting: false, ...outcome })
@@ -107,3 +108,7 @@ export const useQuiz = create((set, get) => ({
     return [...new Set(wrong.map(q => q.section))]
   }
 }))
+
+useUserStore.subscribe((state, prev) => {
+  if (state.visit !== prev.visit) useQuiz.getState().reset()
+})

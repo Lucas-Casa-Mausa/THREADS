@@ -10,16 +10,8 @@ const SHIKI_PURIFY_CONFIG = {
   ALLOWED_ATTR: ['class', 'style', 'tabindex'],
 }
 
-const escapeHtml = (s) =>
-  s.replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-
 export default function CodeBlock({ code, language = 'python', className = '' }) {
   const [html, setHtml] = useState('')
-  const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
     const highlight = async () => {
@@ -31,27 +23,18 @@ export default function CodeBlock({ code, language = 'python', className = '' })
         setHtml(DOMPurify.sanitize(result, SHIKI_PURIFY_CONFIG))
       } catch (error) {
         console.error('Shiki highlighting failed:', error)
-        setHtml(`<pre><code>${escapeHtml(code)}</code></pre>`)
-      } finally {
-        setIsLoading(false)
+        setHtml('')
       }
     }
 
     highlight()
   }, [code, language])
 
-  if (isLoading) {
-    return (
-      <div className={`bg-dark-surface rounded-lg p-4 animate-pulse motion-reduce:animate-none ${className}`}>
-        <div className="h-48 bg-dark-border/50 rounded" />
-      </div>
-    )
-  }
+  const boxClass = `bg-[#0d1117] rounded-lg overflow-hidden border border-dark-border text-sm [&_pre]:p-4 [&_pre]:overflow-x-auto [&_pre]:-outline-offset-2 ${className}`
 
-  return (
-    <div 
-      className={`bg-[#0d1117] rounded-lg overflow-hidden border border-dark-border text-sm [&_pre]:p-4 [&_pre]:overflow-x-auto [&_pre]:-outline-offset-2 ${className}`}
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
-  )
+  // Plain code takes the same space as the highlighted one, so the page doesn't
+  // move under the reader when the highlighter is ready.
+  if (!html) return <div className={boxClass}><pre><code>{code}</code></pre></div>
+
+  return <div className={boxClass} dangerouslySetInnerHTML={{ __html: html }} />
 }

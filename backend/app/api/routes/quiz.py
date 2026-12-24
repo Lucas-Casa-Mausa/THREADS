@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import func, select
 from typing import List, Optional
@@ -14,6 +14,7 @@ from app.schemas.quiz import (
     QuizSummary
 )
 from app.services.quiz_service import get_questions, get_question_by_id, check_answer
+from app.core.limiter import limiter
 from app.api.deps import get_current_user, get_optional_user
 
 router = APIRouter(prefix="/quiz", tags=["quiz"])
@@ -23,8 +24,11 @@ async def get_quiz_questions(db: AsyncSession = Depends(get_db)):
     """Get all quiz questions (without correct answers)."""
     return await get_questions(db)
 
+# Per IP, and a whole classroom may share one: high enough for people, not for scripts.
 @router.post("/submit", response_model=QuizFeedback)
+@limiter.limit("120/minute")
 async def submit_quiz_answer(
+    request: Request,
     submission: QuizSubmit,
     db: AsyncSession = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_user)
