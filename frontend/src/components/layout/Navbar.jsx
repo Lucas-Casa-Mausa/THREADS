@@ -112,7 +112,7 @@ export default function Navbar() {
         <div
           id="mobile-menu"
           hidden={!menuOpen}
-          className="lg:hidden border-t border-dark-border px-6 py-2"
+          className="lg:hidden max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-dark-border px-6 py-2"
         >
           {SECTIONS.map(({ id, label, hover }) => (
             <a
