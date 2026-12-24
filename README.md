@@ -13,7 +13,7 @@
 
 ## 🎯 Overview
 
-**THREADS** is an immersive learning experience that transforms abstract concurrency concepts into interactive visual narratives. Through animated SVG threads, split-screen terminal simulations, and an intelligent quiz system, users grasp the difference between concurrency and parallelism in an intuitive way.
+**THREADS** is an immersive learning experience that transforms abstract concurrency concepts into interactive visual narratives. Through animated SVG threads, split-screen terminal simulations, and an intelligent quiz system, users grasp the difference between concurrency and parallelism in an intuitive way. The interface is in Brazilian Portuguese.
 
 ### Why This Project?
 
@@ -44,13 +44,13 @@
 - Runnable Python program for each case
 
 ### 💻 Split Terminal
-- Dual panes showing code execution side-by-side
+- Eight runnable Python programs: sequential, threads, asyncio and processes, each with waiting (I/O) and computing (CPU) work
+- Code, sample output and measured total times, showing where each approach helps and where it doesn't
 - Syntax highlighting via `shiki` (GitHub Dark theme)
-- Simulated terminal output with typing animations
 
 ### 🧩 Dynamic Quiz System
-- Questions seeded in PostgreSQL and served by the API (the UI still uses a local copy)
-- Instant feedback with detailed explanations
+- Questions seeded in PostgreSQL and served by the API, which also checks the answers: the quiz needs the backend running
+- Instant feedback, with a link back to the lesson when the answer is wrong
 - Score tracking, summaries, and historical analytics for authenticated users
 
 ---
@@ -174,7 +174,7 @@ POST   /api/progress/          # Mark section as complete
 ### Quiz
 ```http
 GET    /api/quiz/questions          # Fetch all active questions (sanitized)
-POST   /api/quiz/submit             # Submit answer → receive score & feedback
+POST   /api/quiz/submit             # Submit answer → receive score & feedback (stored only when logged in)
 GET    /api/quiz/results/{user_id} # Get user's quiz submission history
 GET    /api/quiz/summary/{user_id} # Get user's score summary & percentage
 ```
@@ -221,7 +221,7 @@ A GitHub Actions workflow is located at [`.github/workflows/ci.yml`](.github/wor
 - [x] Interactive Visual Timeline simulation
 - [x] Split Terminal with Shiki syntax highlighting
 - [x] Quiz with instant feedback, results stored in PostgreSQL 17
-- [ ] Load quiz questions from the API instead of the local copy
+- [x] Quiz questions and answers checked by the API
 - [x] User authentication (JWT + bcrypt + protected endpoints)
 - [x] Automated test suite & GitHub Actions CI pipeline
 - [ ] Progress tracking dashboard
