@@ -203,7 +203,7 @@ npm run build
 ```
 
 ### Continuous Integration (CI)
-A GitHub Actions workflow is located at [`.github/workflows/ci.yml`](.github/workflows/ci.yml), automatically triggering on pushes and pull requests to `main`:
+A GitHub Actions workflow is located at [`.github/workflows/ci.yml`](.github/workflows/ci.yml), automatically triggering on pushes to `main` and on every pull request:
 - Applies the migrations to PostgreSQL 17 and checks that they match the models
 - Runs the backend suite against PostgreSQL, including the concurrency tests
 - Lints, tests and builds the frontend from the lockfile
