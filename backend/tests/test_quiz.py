@@ -2,7 +2,7 @@ import pytest
 from httpx import AsyncClient
 from fastapi import status
 from datetime import datetime, timedelta, timezone
-from sqlalchemy import func, select
+from sqlalchemy import event, func, select
 from app.db.models.quiz_question import QuizQuestion
 from app.db.models.quiz_result import QuizResult
 from app.db.seed import INITIAL_QUESTIONS, seed_quiz_questions
@@ -194,3 +194,27 @@ async def test_summary_counts_the_latest_answer_of_each_question(
 
     summary = (await client.get(f"/api/quiz/summary/{test_user.id}", headers=auth_headers)).json()
     assert summary == {"total_questions": 4, "correct_answers": 3, "total_score": 3, "percentage": 75.0}
+
+async def test_summary_does_not_load_the_whole_history(
+    client: AsyncClient, test_user: User, auth_headers: dict, db_session
+):
+    """Test that the cost of the summary does not grow with the number of retakes."""
+    start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    for minute in range(20):
+        db_session.add(QuizResult(
+            user_id=test_user.id, question_id=f"q{minute % 2 + 1}", selected="a",
+            is_correct=True, score=1, submitted_at=start + timedelta(minutes=minute),
+        ))
+    await db_session.commit()
+    db_session.expunge_all()
+
+    loaded = []
+    count_load = lambda result, _context: loaded.append(result)
+    event.listen(QuizResult, "load", count_load)
+    try:
+        response = await client.get(f"/api/quiz/summary/{test_user.id}", headers=auth_headers)
+    finally:
+        event.remove(QuizResult, "load", count_load)
+
+    assert response.json()["total_questions"] == 2
+    assert len(loaded) <= 2

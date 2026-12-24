@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import func, select
 from typing import List, Optional
 from uuid import UUID
 from app.db.session import get_db
@@ -92,13 +92,19 @@ async def get_quiz_summary(
             detail="Cannot access another user's quiz summary",
         )
 
-    result = await db.execute(
-        select(QuizResult)
-        .where(QuizResult.user_id == current_user.id)
-        .order_by(QuizResult.submitted_at)
+    # Latest answer of each question. The database picks them: the history grows
+    # with every retake, and loading all of it here would stall the event loop.
+    recency = func.row_number().over(
+        partition_by=QuizResult.question_id,
+        order_by=QuizResult.submitted_at.desc(),
     )
-    # Latest answer of each question: later rows replace earlier ones
-    latest_results = {r.question_id: r for r in result.scalars()}.values()
+    answers = (
+        select(QuizResult.is_correct, QuizResult.score, recency.label("recency"))
+        .where(QuizResult.user_id == current_user.id)
+        .subquery()
+    )
+    result = await db.execute(select(answers).where(answers.c.recency == 1))
+    latest_results = result.all()
 
     if not latest_results:
         return QuizSummary(
