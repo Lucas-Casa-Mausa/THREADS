@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { quizAPI } from '../lib/api'
 import { useProgressStore } from '../store/progressStore'
+import { useUserStore } from '../store/userStore'
 
 const newAttempt = {
   answers: {},
@@ -17,7 +18,7 @@ const checkAnswer = async (payload) => {
   try {
     return await quizAPI.submitAnswer(payload)
   } catch (err) {
-    // The session expired and the 401 already logged the user out: go on as a guest.
+    // The session expired and the 401 already ended it: go on as a guest.
     if (err.response?.status !== 401) throw err
     return quizAPI.submitAnswer(payload)
   }
@@ -107,3 +108,7 @@ export const useQuiz = create((set, get) => ({
     return [...new Set(wrong.map(q => q.section))]
   }
 }))
+
+useUserStore.subscribe((state, prev) => {
+  if (state.visit !== prev.visit) useQuiz.getState().reset()
+})

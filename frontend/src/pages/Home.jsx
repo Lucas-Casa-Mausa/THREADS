@@ -7,8 +7,11 @@ import VisualTimeline from '../components/timeline/VisualTimeline'
 import RaceLab from '../components/race/RaceLab'
 import SplitTerminal from '../components/code/SplitTerminal'
 import QuizSection from '../components/quiz/QuizSection'
+import { useUserStore } from '../store/userStore'
 
 export default function Home() {
+  const visit = useUserStore((s) => s.visit)
+
   return (
     <MotionConfig reducedMotion="user">
       <Helmet>
@@ -18,7 +21,8 @@ export default function Home() {
       
       <Navbar />
       
-      <main className="pt-20">
+      {/* A new key drops what the previous user did in the lessons */}
+      <main key={visit} className="pt-20">
         <HeroSection />
         <VisualTimeline />
         <RaceLab />
