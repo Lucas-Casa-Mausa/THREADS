@@ -15,7 +15,8 @@ const STATES = {
     label: 'Blocked on I/O',
     className: 'bg-[repeating-linear-gradient(45deg,var(--color-thread-coral)_0_4px,transparent_4px_9px)]',
   },
-  ready: { label: 'Waiting for the core', className: 'bg-gray-700/60' },
+  // Not "for the core": in sequential mode it may be idle, and they still wait
+  ready: { label: 'Waiting its turn', className: 'bg-gray-700/60' },
 }
 
 const INSIGHTS = {
@@ -33,7 +34,7 @@ const INSIGHTS = {
 
 const describe = (segments) =>
   segments.map((s) => {
-    const state = s.state === 'ready' ? 'waiting for the core' : STATES[s.state].label.replace(/^\w/, (c) => c.toLowerCase())
+    const state = STATES[s.state].label.replace(/^\w/, (c) => c.toLowerCase())
     return `${state} ${s.start} to ${s.end} ms`
   }).join(', ')
 
