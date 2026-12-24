@@ -127,7 +127,7 @@ pip install -r requirements.txt
 
 # Configure environment (the API refuses to start with the placeholder key)
 cp .env.example .env
-sed -i "s/^SECRET_KEY=.*/SECRET_KEY=$(openssl rand -hex 32)/" .env
+sed -i.bak "s/^SECRET_KEY=.*/SECRET_KEY=$(openssl rand -hex 32)/" .env && rm .env.bak
 
 # Run database migrations
 alembic upgrade head
