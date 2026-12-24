@@ -10,7 +10,7 @@ from app.db.seed import INITIAL_QUESTIONS, seed_quiz_questions
 from app.db.models.user import User
 from app.core.security import get_password_hash
 
-SECTIONS = {"hero", "timeline", "race", "code"}
+SECTIONS = {"hero", "timeline", "race", "deadlock", "code"}
 
 async def test_get_quiz_questions_sanitized(client: AsyncClient):
     """Test that quiz questions do not expose correct answers or secret feedbacks."""
@@ -150,7 +150,8 @@ async def test_seed_removes_questions_no_longer_in_the_file(db_session):
     assert sorted(ids) == sorted(q["id"] for q in INITIAL_QUESTIONS)
 
 def test_seed_content_is_consistent():
-    """Test that every question can be answered and points to a lesson that exists."""
+    """Test that every question can be answered, and that every lesson has one."""
+    assert {q["section"] for q in INITIAL_QUESTIONS} == SECTIONS
     ids = [q["id"] for q in INITIAL_QUESTIONS]
     assert len(set(ids)) == len(ids)
     for q in INITIAL_QUESTIONS:

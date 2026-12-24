@@ -40,6 +40,7 @@ export const SECTIONS = [
   { id: 'hero', label: 'Conceitos', hover: 'hover:text-thread-cyan' },
   { id: 'timeline', label: 'Linha do tempo', hover: 'hover:text-thread-green' },
   { id: 'race', label: 'Condição de corrida', hover: 'hover:text-thread-coral' },
+  { id: 'deadlock', label: 'Deadlock', hover: 'hover:text-thread-yellow' },
   { id: 'code', label: 'Exemplos', hover: 'hover:text-thread-cyan' },
   { id: 'quiz', label: 'Quiz', hover: 'hover:text-thread-yellow' },
 ];

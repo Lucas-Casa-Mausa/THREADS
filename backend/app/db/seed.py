@@ -118,6 +118,38 @@ INITIAL_QUESTIONS = [
         },
     },
     {
+        "id": "q10",
+        "section": "deadlock",
+        "question": "A thread A segura o lock 1 e espera o lock 2. A thread B segura o lock 2 e espera o lock 1. O que acontece?",
+        "options": [
+            {"id": "a", "text": "O Python percebe e gera um erro"},
+            {"id": "b", "text": "A que chegou primeiro recebe os dois locks"},
+            {"id": "c", "text": "As duas esperam para sempre"},
+            {"id": "d", "text": "Os locks são liberados depois de um tempo"},
+        ],
+        "correct": "c",
+        "feedback": {
+            "correct": "Isso! Cada uma segura o que a outra precisa, e nenhuma solta o que tem. É um deadlock, e não aparece erro nenhum.",
+            "incorrect": "Cada uma segura o que a outra precisa, e nenhuma solta o que tem, então as duas esperam para sempre. O Python não detecta isso nem gera erro.",
+        },
+    },
+    {
+        "id": "q11",
+        "section": "deadlock",
+        "question": "Duas threads precisam dos mesmos dois locks. Qual mudança garante que elas não travem?",
+        "options": [
+            {"id": "a", "text": "As duas pegarem os locks na mesma ordem"},
+            {"id": "b", "text": "Esperar um pouco entre um lock e o outro"},
+            {"id": "c", "text": "Uma thread começar antes da outra"},
+            {"id": "d", "text": "Dividir o trabalho entre mais threads"},
+        ],
+        "correct": "a",
+        "feedback": {
+            "correct": "Isso! Quem chega depois espera sem segurar nada, então a outra sempre consegue pegar os dois e terminar.",
+            "incorrect": "Mudar o ritmo só deixa o problema mais raro ou mais frequente. Com a mesma ordem, quem chega depois espera sem segurar nada, e a outra sempre termina.",
+        },
+    },
+    {
         "id": "q8",
         "section": "code",
         "question": "Um programa no Python padrão só faz cálculos e leva 2,8 s. Em um computador com vários núcleos, qual mudança deve reduzir bastante esse tempo?",

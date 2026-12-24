@@ -43,6 +43,11 @@
 - Turn on a lock and try to break it again, or run 1,000 random orders
 - Runnable Python program for each case
 
+### 🔒 Deadlock Lab
+- Two transfers, two locks: choose the order of the steps and make both threads wait forever
+- Take the locks in the same order and try to get stuck again, or run 1,000 random orders
+- Runnable Python program for each case
+
 ### 💻 Split Terminal
 - Eight runnable Python programs: sequential, threads, asyncio and processes, each with waiting (I/O) and computing (CPU) work
 - Code, sample output and measured total times, showing where each approach helps and where it doesn't

@@ -9,7 +9,7 @@ class ProgressBase(BaseModel):
 
 class ProgressCreate(ProgressBase):
     # Only input is restricted: older rows may hold other values and must stay readable.
-    section: Literal["hero", "timeline", "race", "code", "quiz"]
+    section: Literal["hero", "timeline", "race", "deadlock", "code", "quiz"]
 
 class ProgressUpdate(BaseModel):
     completed: bool
