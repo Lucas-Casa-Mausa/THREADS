@@ -49,6 +49,20 @@ describe('simulate', () => {
     expect(a.segments.filter((s) => s.state === 'running').length).toBeGreaterThan(1)
   })
 
+  it('makes a task that comes back from I/O wait at most one turn', () => {
+    const cpu = (ms) => ({ kind: 'cpu', ms })
+    const { tasks } = simulate(
+      [
+        { id: 'A', phases: [cpu(100)] },
+        { id: 'B', phases: [cpu(10), { kind: 'io', ms: 30 }, cpu(20)] },
+      ],
+      MODES.concurrent
+    )
+    // A runs alone from 30 ms, so its turn is long over when B is back at 60 ms
+    const waits = tasks[1].segments.filter((s) => s.state === 'ready').map((s) => s.end - s.start)
+    expect(Math.max(...waits)).toBeLessThanOrEqual(20)
+  })
+
   it('finishes each task before starting the next in sequential mode', () => {
     const { tasks } = run('io', 'sequential')
     const span = tasks.map((t) => {

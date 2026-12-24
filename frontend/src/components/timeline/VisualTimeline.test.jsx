@@ -71,4 +71,12 @@ describe('VisualTimeline', () => {
       'Tarefa A: executando de 0 a 20 ms, bloqueada em I/O de 20 a 100 ms, executando de 100 a 120 ms'
     )
   })
+
+  it('does not say a task waits for the core, which is idle during the I/O of another', async () => {
+    await runToEnd()
+    const lane = view.container.querySelector('[role=img][aria-label^="Tarefa B"]')
+    expect(lane.getAttribute('aria-label')).toContain('esperando a vez de 0 a 120 ms')
+    expect(view.text()).toContain('Esperando a vez')
+    expect(view.text()).not.toContain('Esperando o núcleo')
+  })
 })

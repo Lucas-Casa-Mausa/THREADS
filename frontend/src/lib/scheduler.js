@@ -33,7 +33,7 @@ export const MODES = {
   parallel: { label: 'Paralelo', hint: '3 núcleos, um por tarefa', cores: 3, oneAtATime: false },
 }
 
-// Returns when each task was ready (waiting for a core), running or blocked
+// Returns when each task was ready (waiting its turn), running or blocked
 // (waiting for I/O), and the share of core time used: { total, busy, tasks }
 export function simulate(tasks, { cores, oneAtATime }) {
   const jobs = tasks.map((task) => ({
@@ -67,7 +67,7 @@ export function simulate(tasks, { cores, oneAtATime }) {
         job.state = !next ? 'done' : next.kind === 'io' ? 'blocked' : 'ready'
         if (job.state === 'ready') queue.push(job)
         if (job.state === 'done' && pending.length) queue.push(pending.shift())
-      } else if (job.state === 'running' && job.slice === QUANTUM && queue.length) {
+      } else if (job.state === 'running' && job.slice >= QUANTUM && queue.length) {
         Object.assign(job, { state: 'ready', core: null })
         queue.push(job)
       }
