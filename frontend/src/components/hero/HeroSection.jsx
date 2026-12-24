@@ -18,7 +18,7 @@ export default function HeroSection() {
         <div className="flex-1 flex items-center justify-center px-6 py-20">
           <div className="text-center max-w-5xl">
             <motion.h1 
-              className="text-6xl md:text-8xl lg:text-9xl font-bold text-gradient mb-6"
+              className="text-5xl sm:text-6xl md:text-8xl lg:text-9xl font-bold text-gradient mb-6"
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, ease: "easeOut" }}
@@ -51,10 +51,10 @@ export default function HeroSection() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.6 }}
             >
-              <Button variant="primary" size="lg">
+              <Button href="#timeline" variant="primary" size="lg">
                 Start Learning
               </Button>
-              <Button variant="outline" size="lg">
+              <Button href="#code" variant="outline" size="lg">
                 View Examples
               </Button>
             </motion.div>

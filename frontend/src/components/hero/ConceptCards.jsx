@@ -1,6 +1,8 @@
-import { motion } from 'framer-motion'
+import { useEffect, useRef } from 'react'
+import { motion, useInView } from 'framer-motion'
 import Card from '../ui/Card'
 import Badge from '../ui/Badge'
+import { useProgressStore } from '../../store/progressStore'
 
 const concepts = [
   {
@@ -74,8 +76,19 @@ const cardVariants = {
 }
 
 export default function ConceptCards() {
+  const markComplete = useProgressStore((s) => s.markComplete)
+  const cardsRef = useRef(null)
+  // Only counts once the cards reach the middle of the screen: on desktop
+  // their top edge is already visible when the page loads.
+  const reached = useInView(cardsRef, { once: true, margin: '0px 0px -50% 0px' })
+
+  useEffect(() => {
+    if (reached) markComplete('hero')
+  }, [reached, markComplete])
+
   return (
     <motion.div 
+      ref={cardsRef}
       className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-7xl mx-auto px-6"
       variants={containerVariants}
       initial="hidden"

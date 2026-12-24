@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import CodeBlock from './CodeBlock'
 import Badge from '../ui/Badge'
+import { useProgressStore } from '../../store/progressStore'
 
 const codeExamples = {
   sequential: {
+    file: 'sequential.py',
     python: `# Sequential Execution
 import time
 
@@ -13,26 +15,31 @@ def task(name, duration):
     time.sleep(duration)
     print(f"Finished {name}")
 
+start = time.perf_counter()
+
 # Execute one at a time
 task("A", 2)  # Blocks for 2s
 task("B", 2)  # Waits for A, then blocks for 2s
 task("C", 2)  # Waits for B, then blocks for 2s
 
-# Total time: 6 seconds`,
-    output: `$ python sequential.py
-Starting A
+# Total time: ~6 seconds
+elapsed = time.perf_counter() - start
+print(f"Total: {elapsed:.2f} seconds")`,
+    output: `Starting A
 Finished A
 Starting B
 Finished B
 Starting C
 Finished C
-
-⏱️  Total: 6.02 seconds`
+Total: 6.00 seconds`
   },
   
   concurrent: {
+    // Not concurrent.py: that would shadow the stdlib package asyncio imports
+    file: 'concurrent_tasks.py',
     python: `# Concurrent Execution (asyncio)
 import asyncio
+import time
 
 async def task(name, duration):
     print(f"Starting {name}")
@@ -47,20 +54,23 @@ async def main():
         task("C", 2),
     )
 
+start = time.perf_counter()
 asyncio.run(main())
-# Total time: ~2 seconds (overlapped)`,
-    output: `$ python concurrent.py
-Starting A
+
+# Total time: ~2 seconds (overlapped)
+elapsed = time.perf_counter() - start
+print(f"Total: {elapsed:.2f} seconds")`,
+    output: `Starting A
 Starting B
 Starting C
 Finished A
 Finished B
 Finished C
-
-⏱️  Total: 2.01 seconds`
+Total: 2.00 seconds`
   },
   
   parallel: {
+    file: 'parallel.py',
     python: `# Parallel Execution (multiprocessing)
 from multiprocessing import Pool
 import os
@@ -68,32 +78,47 @@ import time
 
 def task(args):
     name, duration = args
-    print(f"Starting {name} on core {os.getpid()}")
+    print(f"Starting {name} in process {os.getpid()}")
     time.sleep(duration)
     print(f"Finished {name}")
     return name
 
-# Execute in parallel on different CPU cores
-with Pool(3) as pool:
-    pool.map(task, [("A", 2), ("B", 2), ("C", 2)])
+# Each worker process may import this file again,
+# so only the main process can create the pool
+if __name__ == "__main__":
+    start = time.perf_counter()
 
-# Total time: ~2 seconds (true parallel)`,
-    output: `$ python parallel.py
-Starting A on core 12345
-Starting B on core 12346
-Starting C on core 12347
+    # Execute in parallel, one process per task
+    with Pool(3) as pool:
+        pool.map(task, [("A", 2), ("B", 2), ("C", 2)])
+
+    # Total time: ~2 seconds (true parallel)
+    elapsed = time.perf_counter() - start
+    print(f"Total: {elapsed:.2f} seconds")`,
+    output: `Starting A in process 12345
+Starting B in process 12346
+Starting C in process 12347
 Finished A
 Finished B
 Finished C
-
-⏱️  Total: 2.00 seconds
-🖥️  Used 3 CPU cores`
+Total: 2.06 seconds`
   }
 }
 
 export default function SplitTerminal() {
   const [selectedMode, setSelectedMode] = useState('sequential')
+  const markComplete = useProgressStore((s) => s.markComplete)
+  const openedModes = useRef(new Set([selectedMode]))
   const currentExample = codeExamples[selectedMode]
+  const terminalLines = [`$ python ${currentExample.file}`, ...currentExample.output.split('\n')]
+
+  const openExample = (mode) => {
+    setSelectedMode(mode)
+    openedModes.current.add(mode)
+    if (openedModes.current.size === Object.keys(codeExamples).length) {
+      markComplete('code')
+    }
+  }
 
   return (
     <section id="code" className="min-h-screen py-20 px-6">
@@ -116,12 +141,12 @@ export default function SplitTerminal() {
         </motion.div>
 
         {/* Mode Selector */}
-        <div className="flex items-center justify-center space-x-4 mb-8">
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-4 mb-8">
           {Object.keys(codeExamples).map((mode) => (
             <button
               key={mode}
-              onClick={() => setSelectedMode(mode)}
-              className={`px-6 py-2 text-sm font-medium rounded-lg transition-all ${
+              onClick={() => openExample(mode)}
+              className={`px-4 sm:px-6 py-2 text-sm font-medium rounded-lg transition-all ${
                 selectedMode === mode
                   ? 'bg-thread-coral/20 text-thread-coral border border-thread-coral/40'
                   : 'bg-dark-surface text-gray-400 border border-dark-border hover:border-thread-coral/40'
@@ -146,7 +171,7 @@ export default function SplitTerminal() {
             <div className="bg-dark-surface border border-dark-border rounded-xl overflow-hidden">
               <div className="px-4 py-3 border-b border-dark-border flex items-center justify-between">
                 <span className="text-sm font-mono text-gray-400">
-                  {selectedMode}.py
+                  {currentExample.file}
                 </span>
                 <div className="flex space-x-2">
                   <div className="w-3 h-3 rounded-full bg-thread-coral" />
@@ -169,12 +194,12 @@ export default function SplitTerminal() {
             <div className="bg-dark-surface border border-dark-border rounded-xl overflow-hidden">
               <div className="px-4 py-3 border-b border-dark-border flex items-center justify-between">
                 <span className="text-sm font-mono text-gray-400">
-                  Terminal Output
+                  Terminal
                 </span>
-                <Badge variant="green">Live</Badge>
+                <Badge>Sample output</Badge>
               </div>
               <div className="p-6 font-mono text-sm space-y-1">
-                {currentExample.output.split('\n').map((line, i) => (
+                {terminalLines.map((line, i) => (
                   <motion.div
                     key={i}
                     initial={{ opacity: 0, x: -10 }}
@@ -183,7 +208,7 @@ export default function SplitTerminal() {
                     className={
                       line.startsWith('$') 
                         ? 'text-thread-cyan' 
-                        : line.includes('⏱️') || line.includes('🖥️')
+                        : line.startsWith('Total')
                         ? 'text-thread-yellow'
                         : 'text-gray-400'
                     }
