@@ -1,4 +1,6 @@
 import asyncio
+import threading
+import bcrypt
 import pytest
 from httpx import AsyncClient
 from fastapi import status
@@ -139,3 +141,32 @@ async def test_email_ignores_case(client: AsyncClient):
         "/api/auth/login", json={"email": "ANA@example.com", "password": payload["password"]}
     )
     assert response.status_code == status.HTTP_200_OK
+
+@pytest.mark.parametrize("route, function, expected", [
+    ("login", "checkpw", status.HTTP_200_OK),
+    ("register", "hashpw", status.HTTP_201_CREATED),
+])
+async def test_password_hashing_does_not_block_other_requests(
+    client: AsyncClient, test_user, monkeypatch, route, function, expected
+):
+    """Test that the API answers other requests while a password is being hashed."""
+    hashing, other_answered = threading.Event(), threading.Event()
+    real = getattr(bcrypt, function)
+
+    def slow(*args):
+        hashing.set()
+        # On the event loop this would time out: nothing else could run meanwhile
+        assert other_answered.wait(timeout=2), "the event loop was blocked"
+        return real(*args)
+
+    monkeypatch.setattr(bcrypt, function, slow)
+    email = test_user.email if route == "login" else "new@example.com"
+    request = asyncio.create_task(client.post(
+        f"/api/auth/{route}", json={"email": email, "username": "ana", "password": "Password123"}
+    ))
+    while not hashing.is_set():
+        await asyncio.sleep(0.001)
+    assert (await client.get("/")).status_code == status.HTTP_200_OK
+    other_answered.set()
+
+    assert (await request).status_code == expected
